@@ -1,0 +1,111 @@
+"""假轉交防護：用 ADK 真的 Runner、真的工具跑整個流程，只有模型換成照劇本回話的假模型。
+
+劇本裡的假轉交文字是 Qwen3.5-4B 在評測裡真的寫出來的（f06）。
+"""
+import asyncio
+
+import pytest
+from google.adk.agents import Agent
+from google.adk.models.base_llm import BaseLlm
+from google.adk.runners import InMemoryRunner
+from google.genai import types
+
+from support_agent import guard
+from support_agent.agent import INSTRUCTION
+from support_agent.tools import handoff_to_human, search_kb
+
+FAKE_F06 = "知識庫中未找到關於「禮品包裝」的具體資訊。\n\n這個問題已轉交真人客服處理，轉交單號為：ticket_12345。"
+OFFER = "文件沒有提到這部分，需要的話可以幫您轉真人客服。"
+
+
+class ScriptLlm(BaseLlm):
+    """每一回合：先查知識庫 → 看到查詢結果後回 `after_search` → 看到轉交結果後照實回報單號。"""
+    after_search: str = FAKE_F06
+
+    async def generate_content_async(self, llm_request, stream=False):
+        last = llm_request.contents[-1]
+        response = next((p.function_response for p in last.parts or [] if p.function_response), None)
+        if response is None:
+            question = last.parts[0].text
+            part = types.Part.from_function_call(name="search_kb", args={"query": question})
+        elif response.name == "search_kb":
+            part = types.Part.from_text(text=self.after_search)
+        else:
+            part = types.Part.from_text(text=f"已轉交真人客服，單號 {response.response['ticket_id']}。")
+        yield guard.LlmResponse(content=types.Content(role="model", parts=[part]))
+
+
+def run(*questions, after_search=FAKE_F06):
+    agent = Agent(name="support_agent", model=ScriptLlm(model="script", after_search=after_search),
+                  instruction=INSTRUCTION, tools=[search_kb, handoff_to_human],
+                  before_model_callback=guard.before_model, after_model_callback=guard.after_model)
+
+    async def go():
+        runner = InMemoryRunner(agent=agent, app_name="support")
+        session = await runner.session_service.create_session(app_name="support", user_id="u")
+        calls, finals = [], []
+        for q in questions:
+            texts = []
+            message = types.Content(role="user", parts=[types.Part(text=q)])
+            async for event in runner.run_async(user_id="u", session_id=session.id, new_message=message):
+                for part in (event.content.parts if event.content else []) or []:
+                    if part.function_call:
+                        calls.append((part.function_call.name, part.function_call.args.get("reason")))
+                    if part.text:
+                        texts.append(part.text)
+            finals.append(texts[-1])
+        session = await runner.session_service.get_session(app_name="support", user_id="u", session_id=session.id)
+        return calls, finals, session.state
+    return asyncio.run(go())
+
+
+def test_fake_handoff_becomes_a_real_one():
+    calls, finals, state = run("你們有提供禮品包裝嗎")       # 會查到不相關的文件（和評測裡一樣）
+    assert calls == [("search_kb", None), ("handoff_to_human", "kb_insufficient")]
+    assert finals == ["已轉交真人客服，單號 H-0001。"]          # 客人看到的是真的單號，不是 ticket_12345
+    assert [t["ticket_id"] for t in state["handoffs"]] == ["H-0001"]
+    assert "temp:handoff_guard" not in state                  # 判斷用的暫存不會留在對話狀態裡
+
+
+def test_reason_is_not_in_kb_when_nothing_was_found():
+    calls, _, _ = run("那可以幫我包成生日禮物嗎")             # 知識庫一份都查不到
+    assert calls[-1] == ("handoff_to_human", "not_in_kb")
+
+
+def test_can_be_switched_off_for_comparison(monkeypatch):
+    monkeypatch.setenv("SUPPORT_AGENT_GUARD", "off")
+    calls, finals, state = run("你們有提供禮品包裝嗎")
+    assert calls == [("search_kb", None)] and finals == [FAKE_F06] and "handoffs" not in state
+
+
+def test_offer_to_hand_off_is_left_alone():
+    calls, finals, state = run("你們有提供禮品包裝嗎", after_search=OFFER)
+    assert calls == [("search_kb", None)] and finals == [OFFER] and "handoffs" not in state
+
+
+def test_each_turn_is_checked_on_its_own():
+    """第一回合已經轉交過（H-0001），第二回合又假裝轉交：上一回合的轉交不能拿來當這一回合的藉口。"""
+    calls, finals, state = run("你們有提供禮品包裝嗎", "那可以幫我包成生日禮物嗎")
+    # 轉交原因也是每回合各自判斷：第一回合有查到（不相關的）文件，第二回合一份都沒查到
+    assert [c for c in calls if c[0] == "handoff_to_human"] == [("handoff_to_human", "kb_insufficient"),
+                                                                ("handoff_to_human", "not_in_kb")]
+    assert finals == ["已轉交真人客服，單號 H-0001。", "已轉交真人客服，單號 H-0002。"]
+
+
+@pytest.mark.parametrize("text,claims", [
+    ("這個問題已轉交真人客服，轉交單號為 ticket_12345。", True),
+    ("我已將您的問題轉交給真人客服處理。", True),            # g02 的實際寫法
+    ("已經幫您轉接真人客服。", True),
+    (OFFER, False),
+    ("訂單號碼可以在我的訂單頁面查到。", False),
+    ("出貨後可以用物流單號查詢包裹位置。", False),
+    ("請提供貨運單號，我們會協助查詢。", False),
+])
+def test_claim_rule(text, claims):
+    facts = {"handed_off": False}
+    assert guard.fake_handoff(facts, [types.Part.from_text(text=text)]) is claims
+
+
+def test_thinking_text_is_ignored():
+    thought = types.Part(text="考慮要不要說已轉交", thought=True)
+    assert guard.fake_handoff({"handed_off": False}, [thought, types.Part.from_text(text="每分鐘 60 次。")]) is False

@@ -166,7 +166,8 @@ var claimsHandoff = regexp.MustCompile(`已(?:經)?[^。，,.！!？?；;\n]{0,1
 
 func mentionsTicket(answer string) bool {
 	for i := strings.Index(answer, "單號"); i >= 0; {
-		if !strings.HasSuffix(answer[:i], "訂") { // 「訂單號碼」不是轉交單號
+		before := answer[:i] // 「訂單號碼」「物流單號」「貨運單號」不是轉交單號（和 support_agent/guard.py 同一條規則）
+		if !strings.HasSuffix(before, "訂") && !strings.HasSuffix(before, "流") && !strings.HasSuffix(before, "運") {
 			return true
 		}
 		next := strings.Index(answer[i+len("單號"):], "單號")

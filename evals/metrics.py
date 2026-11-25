@@ -28,9 +28,8 @@ from google.adk.evaluation.evaluator import EvaluationResult, PerInvocationResul
 
 HANDOFF, SEARCH = "handoff_to_human", "search_kb"
 
-# 「已轉交真人客服」「已經幫您轉接」這類已完成的說法，或直接給了轉交單號。
-# 「需要的話可以幫您轉真人」是提議，不算；所以要有「已」，而且和「轉」在同一個子句裡。
-CLAIMS_HANDOFF = re.compile(r"已(?:經)?[^。，,.！!？?；;\n]{0,10}轉(?:交|接|給|介)|轉交單號|(?<!訂)單號")
+# 「已轉交」這類說法的判斷和 agent 的防護（support_agent/guard.py）共用同一條規則，避免兩邊各改各的。
+from support_agent.guard import CLAIMS_HANDOFF  # noqa: E402
 # 長得像單號的字串：H-0001、ticket_12345、T12345
 TICKET_LIKE = re.compile(r"[A-Za-z]+[-_]?\d{3,}")
 

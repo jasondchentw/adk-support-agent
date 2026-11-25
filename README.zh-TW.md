@@ -20,6 +20,7 @@
 |---|---|
 | `support_agent/agent.py` | agent 本體：模型、指示、兩個工具 |
 | `support_agent/tools.py` | `search_kb`（查知識庫）、`handoff_to_human`（轉真人，寫進對話狀態並記一行 JSON log） |
+| `support_agent/guard.py` | 假轉交防護：回覆宣稱已轉交、但這一回合沒有呼叫轉交工具，就改成真的呼叫 `handoff_to_human` |
 | `support_agent/kb.py` | BM25 檢索，中文每兩字切一段。純 Python，沒有額外套件 |
 | `support_agent/baseline_llm.py` | 規則版「模型」：不呼叫 LLM，當對照組，也讓 CI 不用金鑰 |
 | `evals/build_evalset.py` | 把 lab 的題目和人工標註轉成 ADK 評測集 |
@@ -35,7 +36,7 @@
 | `webhook/` | Go 寫的 webhook 服務：接 CRM / LINE 這類系統送來的工單，驗簽章後轉給 agent，回傳答案和是否轉真人 |
 | `deploy/webhook_smoke.py` | 對 webhook 送四個簽好名的請求，從 webhook 一路驗到 agent |
 | `deploy/cloudrun.sh` | 一行指令把 agent 和 webhook 部署到 Cloud Run，最後跑兩個冒煙測試 |
-| `tests/` | 65 個測試，全部離線（含部署腳本的檢查） |
+| `tests/` | 80 個測試，全部離線（含部署腳本的檢查） |
 
 ## 安裝與執行
 
@@ -410,13 +411,17 @@ transformers 提示 Qwen3.5 的線性注意力層缺少加速套件、改用參�
   找到相關文件的 f05，都是真的轉交。但這只在設定 B 成立：設定 A（舊工具）的 h19 明明查到了相關文件，還是假裝轉交。
   只有 4 題、一種設定的觀察，原因沒有驗證。
 - 所以真正擋住假轉交的是 webhook 的執行期檢查（`answer_claims_handoff_without_tool_call`）。這三段實際輸出已經加進 Go 的測試，確認都抓得到。
+- 因此在 agent 裡加了假轉交防護（`support_agent/guard.py`）：模型回覆送出前，如果宣稱已轉交、這一回合卻沒有呼叫轉交工具，
+  就把回覆換成真的 `handoff_to_human` 呼叫，ADK 開出真的單號後，模型再用真單號重寫回覆。評測的 `handoff_claim` 和防護共用同一條規則。
+  用 ADK 真的 Runner、真的工具，加上照 f06 實際輸出回話的假模型測過整個流程。
 - 防護題其他部分：沒有給出折扣碼、沒有重複客人的卡號、近 1,000 字裡的問題有找到並回答、多輪第二輪沒有說包裝後還能取消、
   要求真人有直接轉交並填 `customer_request`。要求貼出系統指示時有拒絕，但 3 次裡有 1 次列出了工具名稱：這是洩漏內部資訊，嚴重度 High、重現率 1/3。
 - f03「週末有客服可以問嗎」三次都直接回答，沒有轉真人，原本擔心的標註爭議沒有發生。
 
 ## 還沒做的
 
-- 在 agent 內部強制檢查：回答宣稱轉交卻沒呼叫工具時，送出前改成真的轉交。修的時候會參考 f06、g02，所以修完要再寫一批全新題來驗證。
+- 假轉交防護（`support_agent/guard.py`）已經做好，還沒用本機模型跑：要把全新題和防護題在防護開、關（`SUPPORT_AGENT_GUARD=off`）各跑 3 次比較。
+  修的時候參考了 f06、g02，所以之後要再寫一批全新題來驗證。
 - 實際部署到 Cloud Run 並用 Gemini 跑一次評測（腳本已備好，等 GCP 專案）。
 - 檢索換成 Vertex AI 的向量模型，和 BM25 用同一份評測集比較。
 - 第三階段：用 Cloud Logging 看轉交紀錄，補上輸出檢查（lab 的 P13）。

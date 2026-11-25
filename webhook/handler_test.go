@@ -218,6 +218,7 @@ func TestCheckFlagsMismatchBetweenAnswerAndActions(t *testing.T) {
 		{"已經幫您轉接", Reply{Answer: "已經幫您轉接真人客服。"}, []string{"answer_claims_handoff_without_tool_call"}},
 		{"只是提議轉真人", Reply{Answer: "文件沒寫，需要的話可以幫您轉真人客服。"}, []string{}},
 		{"訂單號碼不是轉交單號", Reply{Answer: "訂單號碼可以在我的訂單頁面查到。"}, []string{}},
+		{"物流單號不是轉交單號", Reply{Answer: "出貨後可以用物流單號查詢包裹位置。"}, []string{}},
 		{"轉了但沒告訴客人單號", Reply{Answer: "已轉交真人客服。", HandedOff: true, TicketID: "H-0001"}, []string{"answer_missing_ticket_id"}},
 		{"沒有回答", Reply{}, []string{"empty_answer"}},
 		// 以下是 Qwen3.5-4B 在評測裡真的寫出來的假轉交（都沒有呼叫工具）

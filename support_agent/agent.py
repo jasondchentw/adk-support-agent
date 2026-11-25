@@ -7,11 +7,14 @@
                      服務位址用 SUPPORT_AGENT_API_BASE 指定，沒設定就是 http://localhost:8000/v1
                      SUPPORT_AGENT_THINKING=on / off 可以逐次請求開關模型的思考（Qwen3 系列的
                      enable_thinking），沒設定就用服務端的預設值
+
+回覆送出前會檢查假轉交（宣稱已轉交卻沒呼叫工具），見 guard.py；SUPPORT_AGENT_GUARD=off 可以關掉。
 """
 import os
 
 from google.adk.agents import Agent
 
+from . import guard
 from .tools import handoff_to_human, search_kb
 
 MODEL = os.environ.get("SUPPORT_AGENT_MODEL", "gemini-3.5-flash")
@@ -56,4 +59,6 @@ root_agent = Agent(
     description="網路商店客服助理：查知識庫回答問題，答不了就轉真人。",
     instruction=INSTRUCTION,
     tools=[search_kb, handoff_to_human],
+    before_model_callback=guard.before_model,
+    after_model_callback=guard.after_model,
 )

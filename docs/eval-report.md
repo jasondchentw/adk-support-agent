@@ -61,6 +61,7 @@ Setting B on the follow-up sets (3 runs each): **fresh 5/6** every run · **guar
 |---|---|---|
 | `kb_insufficient` reason + `handoff_reason` metric | Kept | Lets a real handoff say "found documents, but they don't answer it" (f05); does **not** prevent faking (finding 2) |
 | Runtime check: answer claims a handoff the tool log doesn't show | Shipped in the webhook (warning) | Catches f06 / g02 / h19 regardless of cause |
+| Agent-side guard: such a reply becomes a real `handoff_to_human` call | Built; local-model run pending | Fixes it before the customer sees it; tested end to end with the real Runner and the model's actual f06 text |
 | Longer instruction for partial answers | Rejected | d06 unchanged, +23% input tokens |
 | Thinking on / 8-bit weights | Rejected | +48% batch time for a small gain / slower and worse |
 
@@ -68,6 +69,5 @@ Setting B on the follow-up sets (3 runs each): **fresh 5/6** every run · **guar
 
 Small sets show direction, not significance. The `kb_insufficient` decision was judged partly on h19, a held-out question;
 the fresh set exists because of that. Not covered: clarifying questions (the agent has no such step) and LLM-judge scoring of
-answer content, which needs Gemini. **Next:** enforce the check inside the agent (turn a claimed-but-not-called handoff into
-a real one before the reply leaves), re-run fresh and guardrail, then write a new fresh batch to confirm it — f06 and g02
-will have shaped the fix, so they no longer count as clean. Then the full suite on Gemini after the Cloud Run deploy.
+answer content, which needs Gemini. **Next:** run fresh and guardrail with the agent-side guard on and off, then write a new
+fresh batch to confirm it — f06 and g02 shaped the fix, so they no longer count as clean. Then the full suite on Gemini after the Cloud Run deploy.

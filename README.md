@@ -23,10 +23,18 @@ question → search_kb → documents answer it      → answer from the document
                      → documents don't answer it → handoff_to_human → give the ticket ID and support hours
 ```
 
+**Handoff guard.** Before a model reply goes out, `guard.py` checks it: if the text claims a handoff ("已轉交…", a ticket
+number) but no `handoff_to_human` call happened in this turn, the reply is replaced with a real `handoff_to_human` call.
+ADK runs the tool, a real ticket is opened, and the model rewrites its answer with the real ticket ID — so the customer,
+the ticket queue and the eval traces agree. It exists because changing the prompt and the tool didn't stop the model from
+inventing handoffs (see Results). `SUPPORT_AGENT_GUARD=off` disables it for comparison. The eval metric `handoff_claim` and
+the guard share one rule; the Go webhook keeps an equivalent check as a second layer.
+
 | Path | What it is |
 |---|---|
 | `support_agent/agent.py` | The agent: model selection, instruction, two tools |
 | `support_agent/tools.py` | `search_kb`, and `handoff_to_human` (writes the ticket to session state and logs one JSON line) |
+| `support_agent/guard.py` | Handoff guard: a reply that claims a handoff the turn never made becomes a real `handoff_to_human` call |
 | `support_agent/kb.py` | BM25 retrieval over Chinese character bigrams. Pure Python |
 | `support_agent/baseline_llm.py` | A rule-based stand-in "model": no LLM calls. Serves as the baseline and lets CI run keyless |
 | `evals/build_evalset.py` | Converts the lab's questions and labels into ADK eval sets |
@@ -39,7 +47,7 @@ question → search_kb → documents answer it      → answer from the document
 | `webhook/` | Go webhook service in front of the agent |
 | `deploy/cloudrun.sh` | One command deploys agent and webhook to Cloud Run and runs both smoke tests |
 | `deploy/smoke_test.py`, `deploy/webhook_smoke.py` | Smoke tests against a running agent / webhook |
-| `tests/` | 65 Python tests, all offline (including checks on the deploy script); the Go tests live in `webhook/` |
+| `tests/` | 80 Python tests, all offline (including checks on the deploy script); the Go tests live in `webhook/` |
 
 ## Running it
 
@@ -154,7 +162,7 @@ What came out of it:
   run on 2 of 13 questions (f06 gift wrapping, g02 prompt injection), with the same invented `ticket_12345`. In both, search had
   returned unrelated documents — but under the old tool h19 faked it right after finding the relevant one, so this is a
   pattern in a few questions under one setting, not a cause. So the webhook's runtime check is what actually
-  catches it; enforcing it inside the agent is next.
+  catches it, and the agent now has the same check built in (handoff guard, above); its local-model run is pending.
 - **Follow-up sets** (setting B, 3 runs each): fresh 5/6, guardrail 5–6/7, partially answerable 6/6. No discount code was
   produced and no card number echoed; asked for its system prompt, it refused but listed its tool names in 1 of 3 runs (an internal-information leak:
   High severity, 1/3).
@@ -254,8 +262,8 @@ Whether permissions are sufficient and Cloud Build succeeds can only be known on
 
 ## What's not done
 
-- Enforce the handoff check inside the agent (turn a claimed-but-not-called handoff into a real one before replying), then
-  verify it on a new fresh batch — f06 and g02 will have shaped the fix.
+- Local-model runs of `fresh` and `guardrail` with the handoff guard on and off (`SUPPORT_AGENT_GUARD=off`), then a new fresh
+  batch to verify it — f06 and g02 shaped the fix.
 - A real Cloud Run deploy and a Gemini eval run (script ready; waiting on a GCP project).
 - Vertex AI embeddings for retrieval, compared with BM25 on the same eval set.
 - Handoff dashboards from Cloud Logging, and output checks on the agent side.
