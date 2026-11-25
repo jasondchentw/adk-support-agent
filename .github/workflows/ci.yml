@@ -11,3 +11,18 @@ jobs:
       - run: pip install -r requirements.txt rank_bm25
       # 全部用規則版模型，不需要任何金鑰
       - run: python -m pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t adk-support-agent .
+      - run: docker images adk-support-agent --format 'image size {{.Size}}'
+      # 用規則版啟動容器，確認服務起得來、兩條路都通
+      - run: docker run -d --name agent -p 8080:8080 -e SUPPORT_AGENT_MODEL=baseline adk-support-agent
+      - name: wait for the server
+        run: for i in $(seq 1 30); do curl -sf localhost:8080/list-apps && exit 0; sleep 2; done; exit 1
+      - run: python3 deploy/smoke_test.py --url http://localhost:8080
+      - run: test "$(docker exec agent id -u)" = "10001"   # 不是 root
+      - if: always()
+        run: docker logs agent

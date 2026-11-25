@@ -28,7 +28,9 @@
 | `bench/serve_speed.py` | 量模型服務的輸出速度：單一請求，或用 `--concurrency` 同時送多個請求量總吞吐量 |
 | `bench/torch_speed.py` | 不經過服務，直接用 PyTorch（transformers）載入模型量速度，和 vLLM 對照 |
 | `reports/` | 每次評測和測速的原始結果，README 裡的數字都從這裡來 |
-| `tests/` | 43 個測試，全部離線 |
+| `Dockerfile` | 把 agent 包成 HTTP 服務（ADK 內建的 `api_server`），模型用環境變數選 |
+| `deploy/smoke_test.py` | 對跑起來的服務問兩題，確認查知識庫和轉真人兩條路都通 |
+| `tests/` | 46 個測試，全部離線 |
 
 ## 安裝與執行
 
@@ -61,6 +63,31 @@ adk web --port 8000                                 # 瀏覽器介面，可以�
 ./run_eval.sh judge                                 # 核心題，模型當評審
 ./run_eval.sh partial                               # 部分可答題
 ```
+
+### 用 Docker 跑成 HTTP 服務
+
+```bash
+docker build -t adk-support-agent .
+
+# 規則版，不需要任何金鑰
+docker run --rm -p 8080:8080 -e SUPPORT_AGENT_MODEL=baseline adk-support-agent
+
+# 連到本機的 vLLM（Docker Desktop 用 host.docker.internal 連回主機）
+docker run --rm -p 8080:8080 \
+  -e SUPPORT_AGENT_MODEL=hosted_vllm/mlx-community/Qwen3.5-4B-MLX-4bit \
+  -e SUPPORT_AGENT_API_BASE=http://host.docker.internal:8000/v1 \
+  adk-support-agent
+
+# 另一個視窗：問兩題確認服務正常
+python deploy/smoke_test.py --url http://localhost:8080
+```
+
+- 映像檔只放 `support_agent/` 和執行需要的套件（ADK、LiteLLM），不含評測、測試和報告。以一般使用者身分執行，不是 root。
+- 對話存在記憶體（`--session_service_uri memory://`），容器重啟就清空。明確指定是因為沒設定時，
+  ADK 偵測到 Google Cloud 環境會自動改連雲端的 session 服務。
+- ADK 的 `api_server` 本身**沒有驗證**，誰連得到就能呼叫。部署到 Cloud Run 時要設成需要登入
+  （`--no-allow-unauthenticated`），冒煙測試再用 `--token "$(gcloud auth print-identity-token)"` 帶身分。
+- CI 每次推送都會建置映像檔、用規則版啟動容器，再跑一次冒煙測試。
 
 ## 評測怎麼設計
 
@@ -252,7 +279,7 @@ transformers 提示 Qwen3.5 的線性注意力層缺少加速套件、改用參�
 
 ## 還沒做的
 
-- 第二階段：部署到 Cloud Run（`adk deploy cloud_run`），檢索換成 Vertex AI 的向量模型，和 BM25 用同一份評測集比較。
+- 第二階段：用同一個 Docker 映像檔部署到 Cloud Run（需要登入才能呼叫），檢索換成 Vertex AI 的向量模型，和 BM25 用同一份評測集比較。
 - 第三階段：用 Cloud Logging 看轉交紀錄，補上輸出檢查（lab 的 P13）。
 - 第四階段：英文版 README 和一頁的評測報告。
 
