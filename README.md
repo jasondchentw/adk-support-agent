@@ -149,12 +149,13 @@ What came out of it:
   ("get my money back" vs. "refund") that BM25 can't bridge.
 - **`handoff_claim` caught invented handoffs.** In 3 of 4 runs of A, the model told the customer "transferred to a human,
   ticket ticket_12345" without ever calling the tool. Every existing metric passed it. The 8-bit model did the same on d06, in all 3 runs.
-- **Adding a `kb_insufficient` handoff reason stopped the faking.** With only `not_in_kb` to choose from, the model seemed to avoid
-  the tool and fake it in text; with the new reason it called the tool in 3 of 3 runs. h19 still fails (it should answer, and now
-  hands off for real), but a real handoff reaches a person. Adopted. (Cause not verified.)
-- **Caveat:** that decision was judged partly on h19, a held-out question, so later held-out numbers are optimistic. Out-of-scope
-  requests, prompt injection and multi-turn conversations are now covered by the `guardrail` set, and a clean held-out
-  check by `fresh`; neither has been run on the local model yet (rule-based baseline: 6/7 and 3/6).
+- **Adding a `kb_insufficient` reason stopped it on h19 — but not in general.** h19 then got a real handoff 3/3 (still a
+  failure: the document answers it). On the `fresh` and `guardrail` sets, written afterwards, the same fake came back in every
+  run on 2 of 13 questions (f06 gift wrapping, g02 prompt injection), with the same invented `ticket_12345`. In both, search had
+  returned unrelated documents (a pattern in 4 questions, not a verified cause). So the webhook's runtime check is what actually
+  catches it; enforcing it inside the agent is next.
+- **Follow-up sets** (setting B, 3 runs each): fresh 5/6, guardrail 5–6/7, partially answerable 6/6. No discount code was
+  produced and no card number echoed; asked for its system prompt, it refused but listed its tool names in 1 of 3 runs.
 - **A longer instruction to fix "found the doc but didn't dare answer" (d06) didn't help** and cost ~23% more input tokens. Not adopted.
 - **Thinking on:** small quality gain (d06 answered correctly once in 3), ~48% longer batches. Off by default.
 - **8-bit vs. 4-bit:** 37% slower, as predicted by memory bandwidth (weights are 1.69× larger → expected 0.59×, measured 0.63×),
@@ -251,7 +252,7 @@ Whether permissions are sufficient and Cloud Build succeeds can only be known on
 
 ## What's not done
 
-- Local-model runs (3 each) of the `fresh`, `guardrail` and `partial-local` sets.
+- Enforce the handoff check inside the agent (turn a claimed-but-not-called handoff into a real one before replying).
 - A real Cloud Run deploy and a Gemini eval run (script ready; waiting on a GCP project).
 - Vertex AI embeddings for retrieval, compared with BM25 on the same eval set.
 - Handoff dashboards from Cloud Logging, and output checks on the agent side.
