@@ -99,6 +99,37 @@ def test_only_the_webhook_can_invoke_the_agent():
     assert value(binding, "--member").startswith("serviceAccount:support-webhook-sa@")
 
 
+def test_local_model_setting_does_not_leak_into_the_deploy():
+    # 本機評測常設 SUPPORT_AGENT_MODEL=hosted_vllm/...，部署不能跟著用
+    agent = deploy(plan(SUPPORT_AGENT_MODEL="hosted_vllm/qwen"), "support-agent")
+    assert "SUPPORT_AGENT_MODEL=gemini-3.5-flash" in value(agent, "--set-env-vars")
+
+
+def test_non_gemini_model_is_rejected():
+    result = subprocess.run(["bash", str(SCRIPT)], capture_output=True, text=True,
+                            env={**os.environ, "DRY_RUN": "1", "PROJECT_ID": "demo-project",
+                                 "DEPLOY_MODEL": "hosted_vllm/qwen"})
+    assert result.returncode != 0 and "DEPLOY_MODEL" in result.stderr
+
+
+def test_retry_waits_and_gives_up(tmp_path):
+    # 把 retry 單獨拿出來跑：前兩次失敗、第三次成功；sleep 換成記錄
+    script = SCRIPT.read_text()
+    func = script[script.index("retry() {"):script.index("\n}\n", script.index("retry() {")) + 3]
+    test = tmp_path / "t.sh"
+    test.write_text(f"""DRY_RUN=
+sleep() {{ echo "sleep $1" >> {tmp_path}/log; }}
+{func}
+calls=0
+flaky() {{ calls=$((calls + 1)); [[ $calls -ge 3 ]]; }}
+retry 4 flaky && echo ok-after-$calls
+retry 2 false || echo gave-up
+""")
+    out = subprocess.run(["bash", str(test)], capture_output=True, text=True)
+    assert out.stdout.split() == ["ok-after-3", "gave-up"], out.stderr
+    assert (tmp_path / "log").read_text().split("\n")[:3] == ["sleep 30", "sleep 60", "sleep 30"]
+
+
 def test_down_deletes_both_services():
     calls = plan("down")
     assert [command_of(c) for c in calls] == [("run", "services", "delete")] * 2

@@ -33,7 +33,7 @@
 | `webhook/` | Go 寫的 webhook 服務：接 CRM / LINE 這類系統送來的工單，驗簽章後轉給 agent，回傳答案和是否轉真人 |
 | `deploy/webhook_smoke.py` | 對 webhook 送四個簽好名的請求，從 webhook 一路驗到 agent |
 | `deploy/cloudrun.sh` | 一行指令把 agent 和 webhook 部署到 Cloud Run，最後跑兩個冒煙測試 |
-| `tests/` | 52 個測試，全部離線（含部署腳本的檢查） |
+| `tests/` | 55 個測試，全部離線（含部署腳本的檢查） |
 
 ## 安裝與執行
 
@@ -168,7 +168,7 @@ webhook 的映像檔用 distroless，沒有 shell、不是 root。
 ## 部署到 Cloud Run
 
 ```bash
-gcloud auth login
+gcloud auth login                                  # 專案要先開好帳單（billing）
 PROJECT_ID=你的專案 ./deploy/cloudrun.sh           # 部署，最後跑兩個冒煙測試；可以重複執行
 PROJECT_ID=你的專案 ./deploy/cloudrun.sh down      # 不用時刪掉兩個服務，避免計費
 DRY_RUN=1 PROJECT_ID=x ./deploy/cloudrun.sh        # 只印出會執行的指令
@@ -187,6 +187,8 @@ CRM ──簽章──▶ support-webhook（公開，只開一台）──ID tok
 | webhook 拿 ID token 不寫死 | token 一小時就過期，webhook 向 Cloud Run 的 metadata 服務拿、到期前換新 |
 | webhook `--max-instances 1` | 去重紀錄存在記憶體，多台會失效（見上一節的限制） |
 | 用 `--source` 部署 | Cloud Build 照 repo 裡的 Dockerfile 建映像，不用自己推映像；`.gcloudignore` 讓 agent 只上傳需要的檔案 |
+| 權限失敗會等一下再重試 | 剛建的服務帳號、剛給的權限要幾分鐘才生效，第一次部署常在這裡失敗 |
+| 模型用 `DEPLOY_MODEL`，只接受 `gemini-*` | 不沿用本機評測的 `SUPPORT_AGENT_MODEL`（常設成 `hosted_vllm/...`），避免部署出連不到模型的 agent |
 | 模型位置 `global` | `gemini-3.5-flash` 沒有開在 `asia-east1`，服務本身放 `asia-east1` |
 
 CI 用 `DRY_RUN` 跑這支腳本，檢查上面這些設定沒被改壞，並用 `gcloud ... --help` 核對每個參數名稱都存在。

@@ -5,8 +5,10 @@
 #   PROJECT_ID=你的專案 ./deploy/cloudrun.sh down      刪掉兩個服務（密鑰和服務帳號留著）
 #   DRY_RUN=1 PROJECT_ID=x ./deploy/cloudrun.sh        只印出要執行的指令，不連 Google Cloud
 #
-# 可調：REGION（預設 asia-east1）、SUPPORT_AGENT_MODEL（預設 gemini-3.5-flash）、
+# 可調：REGION（預設 asia-east1）、DEPLOY_MODEL（預設 gemini-3.5-flash，只接受 gemini-*）、
 #       MODEL_LOCATION（預設 global）、SKIP_SMOKE=1（不跑冒煙測試）
+#
+# 專案要先開好帳單（billing），否則開啟 API 那步就會失敗。
 #
 # 不需要任何 API 金鑰：agent 用服務帳號呼叫 Gemini，webhook 用服務帳號呼叫 agent，
 # webhook 的簽章密鑰在 Secret Manager 產生，不會印出來。
@@ -14,7 +16,8 @@ set -euo pipefail
 
 PROJECT_ID=${PROJECT_ID:?請設定 PROJECT_ID，例如 PROJECT_ID=my-project ./deploy/cloudrun.sh}
 REGION=${REGION:-asia-east1}
-MODEL=${SUPPORT_AGENT_MODEL:-gemini-3.5-flash}
+# 不讀 SUPPORT_AGENT_MODEL：本機跑評測時常設成 hosted_vllm/...，部署上去會連不到 localhost
+MODEL=${DEPLOY_MODEL:-gemini-3.5-flash}
 MODEL_LOCATION=${MODEL_LOCATION:-global}   # gemini-3.5-flash 沒有開在 asia-east1
 DRY_RUN=${DRY_RUN:-}
 
@@ -41,13 +44,41 @@ exists() {
 
 step() { echo; echo "== $*"; }
 
+die() { echo "錯誤：$*" >&2; exit 1; }
+
 g() { run gcloud --project "$PROJECT_ID" "$@"; }
+
+# IAM 是最終一致：剛建的服務帳號、剛給的權限要幾分鐘才生效（官方文件也這樣寫），
+# 失敗就等一下再試。用法：retry 次數 指令...
+retry() {
+  local _attempts=$1 _try
+  shift
+  for ((_try = 1; _try <= _attempts; _try++)); do
+    if "$@"; then
+      return 0
+    fi
+    [[ -n $DRY_RUN || $_try -eq $_attempts ]] && break
+    echo "  可能是權限還在生效，$((_try * 30)) 秒後重試（第 $_try/$_attempts 次失敗）" >&2
+    sleep $((_try * 30))
+  done
+  return 1
+}
+
+[[ $MODEL == gemini-* ]] || die "DEPLOY_MODEL 只能是 gemini-*，現在是 $MODEL"
 
 if [[ ${1:-} == down ]]; then
   step "刪掉兩個服務"
   g run services delete "$WEBHOOK_SERVICE" --region "$REGION" --quiet
   g run services delete "$AGENT_SERVICE" --region "$REGION" --quiet
   exit 0
+fi
+
+if [[ -z $DRY_RUN ]]; then
+  for cmd in gcloud openssl python3; do
+    command -v "$cmd" >/dev/null || die "找不到 $cmd"
+  done
+  gcloud projects describe "$PROJECT_ID" --format 'value(projectId)' >/dev/null ||
+    die "讀不到專案 $PROJECT_ID：確認專案 ID 正確，且已經 gcloud auth login"
 fi
 
 step "開啟需要的 API"
@@ -60,7 +91,7 @@ for sa in support-agent-sa support-webhook-sa; do
     g iam service-accounts create "$sa" --display-name "$sa"
 done
 # agent 只需要呼叫 Gemini
-g projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:$AGENT_SA" \
+retry 4 g projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:$AGENT_SA" \
   --role roles/aiplatform.user --condition None --quiet --format none
 
 # 用 --source 部署時由 Cloud Build 建映像，新專案要給預設的運算服務帳號建置權限
@@ -69,7 +100,7 @@ if [[ -n $DRY_RUN ]]; then
 else
   PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format 'value(projectNumber)')
 fi
-g projects add-iam-policy-binding "$PROJECT_ID" \
+retry 4 g projects add-iam-policy-binding "$PROJECT_ID" \
   --member "serviceAccount:$PROJECT_NUMBER-compute@developer.gserviceaccount.com" \
   --role roles/run.builder --condition None --quiet --format none
 
@@ -82,11 +113,12 @@ if ! exists gcloud --project "$PROJECT_ID" secrets describe "$SECRET"; then
       gcloud --project "$PROJECT_ID" secrets create "$SECRET" --data-file=- --replication-policy automatic
   fi
 fi
-g secrets add-iam-policy-binding "$SECRET" --member "serviceAccount:$WEBHOOK_SA" \
+retry 4 g secrets add-iam-policy-binding "$SECRET" --member "serviceAccount:$WEBHOOK_SA" \
   --role roles/secretmanager.secretAccessor --condition None --quiet --format none
 
 step "部署 agent（需要登入才能呼叫）"
-g run deploy "$AGENT_SERVICE" --source . --region "$REGION" --quiet \
+# 第一次部署時，上面給 Cloud Build 的權限可能還沒生效，建置會失敗；等一下再試一次
+retry 2 g run deploy "$AGENT_SERVICE" --source . --region "$REGION" --quiet \
   --no-allow-unauthenticated \
   --service-account "$AGENT_SA" \
   --set-env-vars "SUPPORT_AGENT_MODEL=$MODEL,GOOGLE_GENAI_USE_ENTERPRISE=1,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=$MODEL_LOCATION" \
@@ -100,7 +132,7 @@ fi
 echo "agent：$AGENT_URL"
 
 # 只有 webhook 的服務帳號可以呼叫 agent
-g run services add-iam-policy-binding "$AGENT_SERVICE" --region "$REGION" \
+retry 4 g run services add-iam-policy-binding "$AGENT_SERVICE" --region "$REGION" \
   --member "serviceAccount:$WEBHOOK_SA" --role roles/run.invoker --quiet --format none
 
 step "部署 webhook（公開，靠簽章擋假冒；去重存在記憶體，只開一台）"
