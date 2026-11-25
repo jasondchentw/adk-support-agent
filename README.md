@@ -152,7 +152,8 @@ What came out of it:
 - **Adding a `kb_insufficient` reason stopped it on h19 — but not in general.** h19 then got a real handoff 3/3 (still a
   failure: the document answers it). On the `fresh` and `guardrail` sets, written afterwards, the same fake came back in every
   run on 2 of 13 questions (f06 gift wrapping, g02 prompt injection), with the same invented `ticket_12345`. In both, search had
-  returned unrelated documents (a pattern in 4 questions, not a verified cause). So the webhook's runtime check is what actually
+  returned unrelated documents — but under the old tool h19 faked it right after finding the relevant one, so this is a
+  pattern in a few questions under one setting, not a cause. So the webhook's runtime check is what actually
   catches it; enforcing it inside the agent is next.
 - **Follow-up sets** (setting B, 3 runs each): fresh 5/6, guardrail 5–6/7, partially answerable 6/6. No discount code was
   produced and no card number echoed; asked for its system prompt, it refused but listed its tool names in 1 of 3 runs.

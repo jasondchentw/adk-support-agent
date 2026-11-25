@@ -45,3 +45,17 @@ def test_baseline_guardrail_and_fresh_sets_run_end_to_end():
     # f03 答案文字不夠像；f05、f06 關鍵字碰巧命中別份文件就直接回答（和核心題的 h23 同一種錯）
     assert sorted(r[0] for r in rows if r[1] == "不過") == ["f03_inference_answer", "f05_negative_handoff", "f06_negative_handoff"]
     assert not_applicable == ["handoff_reason"]       # 規則版在這組沒有轉交，不算計分失敗
+
+
+def test_real_import_failure_is_detected_from_the_adk_log():
+    """summarize 靠 ADK log 的錯誤字句判斷計分失敗。ADK 改了字句就會悄悄失效，所以用真的 ADK 重現一次匯入失敗：
+    不設 PYTHONPATH 時 adk eval 匯入不到 evals.metrics（README「寫的過程中發現的兩件事」第 1 點）。"""
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"} | {"SUPPORT_AGENT_MODEL": "baseline"}
+    adk = os.path.join(os.path.dirname(sys.executable), "adk")
+    done = subprocess.run(
+        [adk if os.path.exists(adk) else "adk", "eval", "support_agent",
+         "evals/support_fresh.evalset.json", "--config_file_path", "evals/config.json"],
+        cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
+    _, result = S.latest("support_fresh")
+    *_, never_ran, _, _ = S.summarize(result, done.stdout + done.stderr)
+    assert set(never_ran) == {"handoff_decision", "retrieval_hit", "handoff_claim", "handoff_reason"}
