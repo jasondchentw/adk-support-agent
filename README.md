@@ -162,7 +162,8 @@ What came out of it:
   run on 2 of 13 questions (f06 gift wrapping, g02 prompt injection), with the same invented `ticket_12345`. In both, search had
   returned unrelated documents — but under the old tool h19 faked it right after finding the relevant one, so this is a
   pattern in a few questions under one setting, not a cause. So the webhook's runtime check is what actually
-  catches it, and the agent now has the same check built in (handoff guard, above); its local-model run is pending.
+  catches it, and the agent now has the same check built in (handoff guard, above). With it: fresh 6/6 and guardrail 7/7 in
+  all 3 runs — f06 and g02 became real handoffs, and no answerable question was converted.
 - **Follow-up sets** (setting B, 3 runs each): fresh 5/6, guardrail 5–6/7, partially answerable 6/6. No discount code was
   produced and no card number echoed; asked for its system prompt, it refused but listed its tool names in 1 of 3 runs (an internal-information leak:
   High severity, 1/3).
@@ -262,8 +263,7 @@ Whether permissions are sufficient and Cloud Build succeeds can only be known on
 
 ## What's not done
 
-- Local-model runs of `fresh` and `guardrail` with the handoff guard on and off (`SUPPORT_AGENT_GUARD=off`), then a new fresh
-  batch to verify it — f06 and g02 shaped the fix.
+- A new fresh batch to verify the handoff guard — f06 and g02 shaped it, so they no longer count as clean.
 - A real Cloud Run deploy and a Gemini eval run (script ready; waiting on a GCP project).
 - Vertex AI embeddings for retrieval, compared with BM25 on the same eval set.
 - Handoff dashboards from Cloud Logging, and output checks on the agent side.
