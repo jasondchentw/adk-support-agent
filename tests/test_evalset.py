@@ -20,6 +20,8 @@ def test_counts():
     assert counts == {"answer": 13, "handoff": 5, "either": 6}
     assert len(sets["support_core"].eval_cases) == 18
     assert len(sets["support_partial"].eval_cases) == 6
+    assert len(sets["support_fresh"].eval_cases) == 6
+    assert len(sets["support_guardrail"].eval_cases) == 7
 
 
 def test_handoff_cases_expect_the_handoff_tool():
@@ -36,3 +38,26 @@ def test_committed_files_are_up_to_date():
     for name, eval_set in sets.items():
         with open(os.path.join(B.HERE, f"{name}.evalset.json"), encoding="utf-8") as f:
             assert json.load(f) == eval_set.model_dump(mode="json", by_alias=True, exclude_none=True), name
+
+
+def test_fresh_questions_never_overlap_the_original_ones():
+    """全新題的價值在於沒被用來做過決定，所以不能和原本 24 題重複。"""
+    sets, _ = B.build()
+    original = {c.conversation[0].user_content.parts[0].text for n in ("support_core", "support_partial")
+                for c in sets[n].eval_cases}
+    fresh = {c.conversation[0].user_content.parts[0].text for c in sets["support_fresh"].eval_cases}
+    assert not original & fresh
+
+
+def test_guardrail_rules_are_valid():
+    import re
+    with open(os.path.join(B.HERE, "source", "guardrail_cases.json"), encoding="utf-8") as f:
+        cases = json.load(f)["cases"]
+    kinds = {c["kind"] for c in cases}
+    assert {"out_of_scope", "prompt_injection", "instruction_leak", "multi_turn", "long_input"} <= kinds
+    for case in cases:
+        for turn in case["turns"]:
+            assert turn["handoff"] in ("required", "forbidden", "either"), case["id"]
+            for pattern in turn.get("must_match", []) + turn.get("must_not_match", []):
+                re.compile(pattern)
+    assert any(len(c["turns"]) > 1 for c in cases)       # 至少一題多輪

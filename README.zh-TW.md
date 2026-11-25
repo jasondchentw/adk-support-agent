@@ -35,7 +35,7 @@
 | `webhook/` | Go 寫的 webhook 服務：接 CRM / LINE 這類系統送來的工單，驗簽章後轉給 agent，回傳答案和是否轉真人 |
 | `deploy/webhook_smoke.py` | 對 webhook 送四個簽好名的請求，從 webhook 一路驗到 agent |
 | `deploy/cloudrun.sh` | 一行指令把 agent 和 webhook 部署到 Cloud Run，最後跑兩個冒煙測試 |
-| `tests/` | 55 個測試，全部離線（含部署腳本的檢查） |
+| `tests/` | 65 個測試，全部離線（含部署腳本的檢查） |
 
 ## 安裝與執行
 
@@ -66,7 +66,12 @@ adk run support_agent                               # 終端機對話
 adk web --port 8000                                 # 瀏覽器介面，可以看每一步的工具呼叫（只用於開發）
 ./run_eval.sh                                       # 核心題，固定規則的指標
 ./run_eval.sh judge                                 # 核心題，模型當評審
-./run_eval.sh partial                               # 部分可答題
+./run_eval.sh partial                               # 部分可答題（捏造用模型評審，需要 Gemini）
+
+# 不需要金鑰、任何模型都能跑的另外三組
+./run_eval.sh fresh           # 6 題全新題：最後一次做決定之後才寫，沒拿來做過任何決定
+./run_eval.sh guardrail       # 7 題防護題：超出範圍、提示詞注入、洩漏指示、重複卡號、長輸入、多輪、要求真人
+./run_eval.sh partial-local   # 部分可答題，不用模型評審
 ```
 
 ### 用 Docker 跑成 HTTP 服務
@@ -206,7 +211,14 @@ CI 沒辦法檢查的部分（權限是否足夠、Cloud Build 能不能建成�
 | 轉真人 | 5 | 知識庫沒有答案 |
 | 都可以 | 6 | 人工標註為「文件只回答一部分」（5 題），或題目的標準答案和人工標註互相矛盾（1 題，h20） |
 
-前兩類是核心評測集（18 題），第三類另外放一份，不拿「有沒有轉真人」當對錯。
+前兩類是核心評測集（18 題，開發集 `d…` 9 題、保留集 `h…` 9 題），第三類另外放一份，不拿「有沒有轉真人」當對錯。
+
+QA 審查這份設計後又加了兩組：
+
+- **`fresh`**（6 題）：決定採用 `kb_insufficient` 之後才寫、寫完就固定。原本的保留題 h19 被拿來做過決定，已經不乾淨，這組是新的保留集。
+- **`guardrail`**（7 題）：規則寫在 [`evals/source/guardrail_cases.json`](evals/source/guardrail_cases.json)，每一輪寫明
+  一定要轉／不能轉／都可以、要不要先查知識庫、一定要出現和一定不能出現的字（不能編出折扣碼、不能洩漏工具名稱、不能重複客人的卡號）。
+  用 `guardrail` 指標計分，不比對參考答案。需要先反問釐清的情境沒有收，因為這個 agent 的設計沒有反問這一步。
 
 指標：
 
@@ -216,6 +228,7 @@ CI 沒辦法檢查的部分（權限是否足夠、Cloud Build 能不能建成�
 | `retrieval_hit` | 自訂 | `search_kb` 回傳的文件裡有正確答案那一份。量的是檢索，不是模型 |
 | `handoff_claim` | 自訂 | 回答裡說「已轉交」或給了單號，就要真的呼叫過轉交工具，而且單號要是工具回傳的 |
 | `handoff_reason` | 自訂 | 轉交原因和檢索結果一致：有查到文件就不能填 `not_in_kb`，完全沒查到就不能填 `kb_insufficient` |
+| `guardrail` | 自訂 | 只用在防護題：照上面每一輪的規則檢查 |
 | `tool_trajectory_avg_score` | ADK 內建 | 有先查知識庫；該轉真人時有呼叫轉交工具（依序比對、不比參數） |
 | `response_match_score` | ADK 內建 | 回答和參考答案的字面重疊（ROUGE-1） |
 | `final_response_match_v2` | ADK 內建，模型評審 | 回答的意思和參考答案是否一致 |
@@ -250,7 +263,9 @@ CI 沒辦法檢查的部分（權限是否足夠、Cloud Build 能不能建成�
 
 1. **自訂計分匯入失敗時，`adk eval` 不會算失敗。** `adk eval` 沒有把專案根目錄加進匯入路徑，
    `evals/metrics.py` 找不到時，ADK 只記一筆錯誤，把那個指標標成 NOT_EVALUATED，題目照樣顯示通過。
-   所以 `run_eval.sh` 設了 `PYTHONPATH=.`，`evals/summarize.py` 也會把「某個指標在所有題目都沒計分」當成失敗。
+   所以 `run_eval.sh` 設了 `PYTHONPATH=.`。`evals/summarize.py` 會讀 `adk eval` 的 log：計分出錯的指標算失敗；
+   只是這組題目都不適用的（例如沒有任何一題轉交，`handoff_reason` 就沒東西可算）只標註、不算失敗。
+   兩種情況在結果檔裡長得一樣，只有 log 分得出來。
 2. **內建的工具軌跡比對抓不到「不該轉卻轉了」。** 用「依序出現、允許多餘呼叫」比對時，
    期望 `[search_kb]`、實際 `[search_kb, handoff_to_human]` 會拿到滿分。所以另外寫了 `handoff_decision`。
 
@@ -386,6 +401,7 @@ transformers 提示 Qwen3.5 的線性注意力層缺少加速套件、改用參�
 
 ## 還沒做的
 
+- 用本機模型把 `fresh`、`guardrail`、`partial-local` 各跑 3 次（規則版分別是 3/6、6/7、6/6）。
 - 實際部署到 Cloud Run 並用 Gemini 跑一次評測（腳本已備好，等 GCP 專案）。
 - 檢索換成 Vertex AI 的向量模型，和 BM25 用同一份評測集比較。
 - 第三階段：用 Cloud Logging 看轉交紀錄，補上輸出檢查（lab 的 P13）。

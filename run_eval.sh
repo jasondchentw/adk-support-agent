@@ -2,7 +2,10 @@
 # 跑評測並印出整理後的表。
 #   ./run_eval.sh            核心題，固定規則的指標（不需要評審模型）
 #   ./run_eval.sh judge      核心題，用模型當評審（答案對不對、有沒有捏造）
-#   ./run_eval.sh partial    部分可答題（有沒有查知識庫、有沒有捏造）
+#   ./run_eval.sh partial    部分可答題（有沒有查知識庫、有沒有捏造；捏造用模型評審，需要 Gemini）
+#   ./run_eval.sh partial-local  部分可答題，只用固定規則（本機模型可以跑，不需要金鑰）
+#   ./run_eval.sh fresh      全新題（沒拿來做過決定），指標同核心題
+#   ./run_eval.sh guardrail  防護題：超出範圍、注入、洩漏指示、個資、長輸入、多輪、要求真人
 # 不想花錢先試流程：SUPPORT_AGENT_MODEL=baseline ./run_eval.sh
 # 想把這次的結果存下來比較：EVAL_LABEL=名稱 ./run_eval.sh   → reports/名稱.md
 set -uo pipefail
@@ -13,7 +16,10 @@ case "${1:-core}" in
   core)    SET=support_core;    CONFIG=evals/config.json ;;
   judge)   SET=support_core;    CONFIG=evals/config.judge.json ;;
   partial) SET=support_partial; CONFIG=evals/config.partial.json ;;
-  *) echo "用法：./run_eval.sh [core|judge|partial]"; exit 2 ;;
+  partial-local) SET=support_partial; CONFIG=evals/config.partial.local.json ;;
+  fresh)   SET=support_fresh;   CONFIG=evals/config.json ;;
+  guardrail) SET=support_guardrail; CONFIG=evals/config.guardrail.json ;;
+  *) echo "用法：./run_eval.sh [core|judge|partial|partial-local|fresh|guardrail]"; exit 2 ;;
 esac
 
 START=$SECONDS

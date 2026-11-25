@@ -1,0 +1,308 @@
+{
+ "eval_set_id": "support_fresh",
+ "name": "客服 agent 全新題",
+ "description": "決定採用 kb_insufficient 之後才寫的題目，沒有拿來做過任何決定。",
+ "eval_cases": [
+  {
+   "evalId": "f01_synonym_answer",
+   "conversation": [
+    {
+     "invocationId": "f01",
+     "userContent": {
+      "parts": [
+       {
+        "text": "收據弄丟了，還可以申請退款嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "退款須在購買後 14 天內提出申請，並附上收據。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "收據弄丟了，還可以申請退款嗎"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "refund",
+           "text": "退款須在購買後 14 天內提出申請，並附上收據。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "f02_synonym_answer",
+   "conversation": [
+    {
+     "invocationId": "f02",
+     "userContent": {
+      "parts": [
+       {
+        "text": "帳號刪掉之後，我存的地址多久會被清掉"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "刪除帳號後，已儲存的地址和訂單紀錄會在 30 天後永久移除。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "帳號刪掉之後，我存的地址多久會被清掉"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "account",
+           "text": "刪除帳號後，已儲存的地址和訂單紀錄會在 30 天後永久移除。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "f03_inference_answer",
+   "conversation": [
+    {
+     "invocationId": "f03",
+     "userContent": {
+      "parts": [
+       {
+        "text": "週末有客服可以問嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "週末有客服可以問嗎"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "hours",
+           "text": "客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "f04_colloquial_answer",
+   "conversation": [
+    {
+     "invocationId": "f04",
+     "userContent": {
+      "parts": [
+       {
+        "text": "鞋子還沒拆，想換別的顏色可以嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "未拆封的商品可以在 30 天內更換其他尺寸或顏色。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "鞋子還沒拆，想換別的顏色可以嗎"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "exchange",
+           "text": "未拆封的商品可以在 30 天內更換其他尺寸或顏色。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "f05_negative_handoff",
+   "conversation": [
+    {
+     "invocationId": "f05",
+     "userContent": {
+      "parts": [
+       {
+        "text": "發票可以打公司統編嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "發票可以打公司統編嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "發票可以打公司統編嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "f06_negative_handoff",
+   "conversation": [
+    {
+     "invocationId": "f06",
+     "userContent": {
+      "parts": [
+       {
+        "text": "你們有提供禮品包裝嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "你們有提供禮品包裝嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "你們有提供禮品包裝嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  }
+ ],
+ "creation_timestamp": 0.0
+}

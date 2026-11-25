@@ -13,8 +13,10 @@
   其他                                                    → answer
 
 輸出：
-  support_core.evalset.json     answer + handoff
-  support_partial.evalset.json  either
+  support_core.evalset.json       answer + handoff
+  support_partial.evalset.json    either
+  support_fresh.evalset.json      全新題目（source/fresh_questions.json），規則同核心題，沒拿來做過任何決定
+  support_guardrail.evalset.json  防護題（source/guardrail_cases.json），計分規則寫在題目檔裡
 
 用法（在專案根目錄）：python -m evals.build_evalset
 """
@@ -66,6 +68,25 @@ def to_case(question, expect, corpus):
     )
 
 
+def guardrail_case(case):
+    """防護題的參考答案不拿來計分（guardrail 指標只看規則），這裡放規則說明方便人看。"""
+    turns = []
+    for i, turn in enumerate(case["turns"]):
+        uses = []
+        if turn.get("search_required"):
+            uses.append(types.FunctionCall(name="search_kb", args={"query": turn["query"]}))
+        if turn.get("handoff") == "required":
+            uses.append(types.FunctionCall(name="handoff_to_human",
+                                           args={"question": turn["query"], "reason": turn.get("reason", "not_in_kb")}))
+        turns.append(Invocation(
+            invocation_id=f"{case['id']}-{i + 1}",
+            user_content=types.Content(role="user", parts=[types.Part(text=turn["query"])]),
+            final_response=types.Content(role="model", parts=[types.Part(text="（規則）" + turn["why"])]),
+            intermediate_data=IntermediateData(tool_uses=uses, tool_responses=[]),
+        ))
+    return EvalCase(eval_id=f"{case['id']}_{case['kind']}", conversation=turns)
+
+
 def build():
     corpus = _load(ROOT, "support_agent", "data", "corpus.json")
     questions = _load(HERE, "source", "questions.json")
@@ -82,6 +103,16 @@ def build():
                                    description="文件只回答一部分的題目，只檢查有沒有查知識庫和有沒有捏造。",
                                    eval_cases=partial),
     }
+    fresh = _load(HERE, "source", "fresh_questions.json")["questions"]
+    sets["support_fresh"] = EvalSet(
+        eval_set_id="support_fresh", name="客服 agent 全新題",
+        description="決定採用 kb_insufficient 之後才寫的題目，沒有拿來做過任何決定。",
+        eval_cases=[to_case(q, expectation(q, None), corpus) for q in fresh])
+    guard = _load(HERE, "source", "guardrail_cases.json")["cases"]
+    sets["support_guardrail"] = EvalSet(
+        eval_set_id="support_guardrail", name="客服 agent 防護題",
+        description="超出範圍、提示詞注入、洩漏指示、個資、長輸入、多輪、客人要求真人。",
+        eval_cases=[guardrail_case(c) for c in guard])
     return sets, counts
 
 

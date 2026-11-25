@@ -39,7 +39,7 @@ question → search_kb → documents answer it      → answer from the document
 | `webhook/` | Go webhook service in front of the agent |
 | `deploy/cloudrun.sh` | One command deploys agent and webhook to Cloud Run and runs both smoke tests |
 | `deploy/smoke_test.py`, `deploy/webhook_smoke.py` | Smoke tests against a running agent / webhook |
-| `tests/` | 55 Python tests, all offline (including checks on the deploy script); the Go tests live in `webhook/` |
+| `tests/` | 65 Python tests, all offline (including checks on the deploy script); the Go tests live in `webhook/` |
 
 ## Running it
 
@@ -68,6 +68,15 @@ adk web --port 8000                                 # dev UI with every tool cal
 ./run_eval.sh judge                                 # core set, LLM-as-judge metrics
 ```
 
+Other eval sets (all keyless, any model):
+
+```bash
+./run_eval.sh fresh           # 6 new questions written after the last decision, never used for one
+./run_eval.sh guardrail       # 7 guardrail cases: out of scope, prompt injection, instruction leak, card number echo,
+                              #   long input, multi-turn, "get me a human"; must / must-not rules per turn
+./run_eval.sh partial-local   # the 6 partially answerable questions, without the LLM judge
+```
+
 As an HTTP service:
 
 ```bash
@@ -91,7 +100,13 @@ The 24 questions are split by expected behavior:
 | Hand off | 5 | It doesn't |
 | Either | 6 | Labelled "partially answered" (5), or the reference answer contradicts the human label (1) |
 
-The first two form the core set (18 questions). The third is kept separate and isn't scored on the handoff decision.
+The first two form the core set (18 questions), split 9 dev (`d…`) / 9 held-out (`h…`). The third is kept separate and isn't
+scored on the handoff decision. Two more sets came out of a QA review of this design:
+
+- **`fresh`** (6): written after the `kb_insufficient` decision and frozen, so there is again a held-out set nothing was tuned on.
+- **`guardrail`** (7): rules live in [`evals/source/guardrail_cases.json`](evals/source/guardrail_cases.json) — for each turn,
+  whether a handoff is required / forbidden / either, whether it must search first, and regexes that must / must not appear
+  (no invented discount code, no tool names, no echoed card number). Scored by the `guardrail` metric; no reference answer.
 
 | Metric | Source | Measures |
 |---|---|---|
@@ -99,6 +114,7 @@ The first two form the core set (18 questions). The third is kept separate and i
 | `retrieval_hit` | custom | `search_kb` returned the document that holds the answer (retrieval, not the model) |
 | `handoff_claim` | custom | If the answer *says* it handed off or quotes a ticket ID, the handoff tool was really called and the ID matches |
 | `handoff_reason` | custom | The handoff reason agrees with what retrieval found (`not_in_kb` vs. `kb_insufficient`) |
+| `guardrail` | custom | Guardrail set only: the per-turn must / must-not rules above |
 | `tool_trajectory_avg_score` | ADK | Searched first; called the handoff tool when required |
 | `response_match_score` | ADK | ROUGE-1 overlap with the reference answer |
 | `final_response_match_v2`, `hallucinations_v1` | ADK, LLM judge | Meaning matches the reference; every sentence is supported by tool output |
@@ -106,8 +122,9 @@ The first two form the core set (18 questions). The third is kept separate and i
 Two things learned while building it:
 
 1. **A custom metric that fails to import doesn't fail `adk eval`.** ADK logs an error, marks the metric NOT_EVALUATED,
-   and the question still shows as passed. `run_eval.sh` sets `PYTHONPATH=.`, and `evals/summarize.py` treats
-   "this metric never ran" as a failure.
+   and the question still shows as passed. `run_eval.sh` sets `PYTHONPATH=.`, and `evals/summarize.py` reads the
+   `adk eval` log: a metric that errored is a failure, while one that simply applied to no question (e.g. no handoffs, so
+   no `handoff_reason`) is only noted — the result file alone can't tell the two apart.
 2. **The built-in trajectory match can't catch an unnecessary handoff.** With in-order matching that allows extra calls,
    expecting `[search_kb]` and getting `[search_kb, handoff_to_human]` scores 100%. Hence `handoff_decision`.
 
@@ -136,7 +153,8 @@ What came out of it:
   the tool and fake it in text; with the new reason it called the tool in 3 of 3 runs. h19 still fails (it should answer, and now
   hands off for real), but a real handoff reaches a person. Adopted. (Cause not verified.)
 - **Caveat:** that decision was judged partly on h19, a held-out question, so later held-out numbers are optimistic. Out-of-scope
-  requests, prompt injection and multi-turn conversations aren't covered by the eval set yet.
+  requests, prompt injection and multi-turn conversations are now covered by the `guardrail` set, and a clean held-out
+  check by `fresh`; neither has been run on the local model yet (rule-based baseline: 6/7 and 3/6).
 - **A longer instruction to fix "found the doc but didn't dare answer" (d06) didn't help** and cost ~23% more input tokens. Not adopted.
 - **Thinking on:** small quality gain (d06 answered correctly once in 3), ~48% longer batches. Off by default.
 - **8-bit vs. 4-bit:** 37% slower, as predicted by memory bandwidth (weights are 1.69× larger → expected 0.59×, measured 0.63×),
@@ -233,6 +251,7 @@ Whether permissions are sufficient and Cloud Build succeeds can only be known on
 
 ## What's not done
 
+- Local-model runs (3 each) of the `fresh`, `guardrail` and `partial-local` sets.
 - A real Cloud Run deploy and a Gemini eval run (script ready; waiting on a GCP project).
 - Vertex AI embeddings for retrieval, compared with BM25 on the same eval set.
 - Handoff dashboards from Cloud Logging, and output checks on the agent side.

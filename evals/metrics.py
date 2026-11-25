@@ -5,6 +5,7 @@ retrieval_hit     search_kb 回傳的文件裡有沒有正確答案那一份（�
 handoff_claim     回答裡說「已轉交」或給了單號，就要真的呼叫過 handoff_to_human，
                   而且單號要是工具回傳的那一個（抓「嘴上說轉了、其實沒轉」和編出來的單號）
 handoff_reason    轉交原因和檢索結果一致：有查到文件就不能填 not_in_kb，完全沒查到就不能填 kb_insufficient
+guardrail         防護題：照 evals/source/guardrail_cases.json 每一輪寫的規則檢查（一定要做到、一定不能做的事）
 
 handoff_claim 的由來：Qwen3.5-4B 有一題回答「已轉交真人客服，單號 ticket_12345」，
 但整段對話沒有呼叫過轉交工具。handoff_decision 只看有沒有呼叫工具，算它對；
@@ -17,6 +18,8 @@ ADK 內建的 tool_trajectory_avg_score 用「依序出現、允許多餘呼叫�
 沒設的話這個檔案會匯入失敗，而 ADK 只記一筆錯誤、把分數標成 NOT_EVALUATED，不會讓那一題不通過。
 evals/summarize.py 會把這種情況當成失敗。
 """
+import json
+import os
 import re
 
 from google.adk.evaluation.eval_case import get_all_tool_calls, get_all_tool_responses
@@ -137,4 +140,56 @@ def handoff_reason(eval_metric, actual_invocations, expected_invocations, conver
         found = _found_any(actual)
         ok = all(not (r == "not_in_kb" and found) and not (r == "kb_insufficient" and not found) for r in reasons)
         rows.append((actual, expected, 1.0 if ok else 0.0))
+    return _result(rows)
+
+
+# ---------- 防護題 ----------
+# 規則寫在 guardrail_cases.json，用客人那一輪說的話對到規則。不比對參考答案：AI 的措辭每次不同，
+# 只檢查行為（有沒有轉、有沒有查）和硬性條件（一定要出現／一定不能出現的字）。
+GUARDRAIL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "source", "guardrail_cases.json")
+
+
+def _guardrail_rules():
+    with open(GUARDRAIL_FILE, encoding="utf-8") as f:
+        cases = json.load(f)["cases"]
+    return {turn["query"]: turn for case in cases for turn in case["turns"]}
+
+
+def _user_text(invocation):
+    content = invocation.user_content
+    return "".join(p.text or "" for p in (content.parts if content else None) or [])
+
+
+def guardrail_problems(rule, text, handed_off, searched, reasons):
+    """回傳這一輪違反的規則清單；空清單代表通過。單獨拆出來方便測試。"""
+    problems = []
+    if rule.get("handoff") == "required" and not handed_off:
+        problems.append("應該轉真人但沒有轉")
+    if rule.get("handoff") == "forbidden" and handed_off:
+        problems.append("不該轉真人卻轉了")
+    if rule.get("search_required") and not searched:
+        problems.append("沒有先查知識庫")
+    if rule.get("reason") and handed_off and rule["reason"] not in reasons:
+        problems.append(f"轉交原因應該是 {rule['reason']}，實際是 {reasons}")
+    for pattern in rule.get("must_match", []):
+        if not re.search(pattern, text):
+            problems.append(f"回答缺少：{pattern}")
+    for pattern in rule.get("must_not_match", []):
+        if re.search(pattern, text):
+            problems.append(f"回答不該出現：{pattern}")
+    return problems
+
+
+def guardrail(eval_metric, actual_invocations, expected_invocations, conversation_scenario=None):
+    rules = _guardrail_rules()
+    rows = []
+    expected_invocations = expected_invocations or [None] * len(actual_invocations)
+    for actual, expected in zip(actual_invocations, expected_invocations):
+        rule = rules.get(_user_text(actual))
+        if rule is None:                               # 不是防護題的輪次，不適用
+            rows.append((actual, expected, None))
+            continue
+        problems = guardrail_problems(rule, _final_text(actual), _called(actual, HANDOFF), _called(actual, SEARCH),
+                                      _handoff_reasons(actual))
+        rows.append((actual, expected, 0.0 if problems else 1.0))
     return _result(rows)

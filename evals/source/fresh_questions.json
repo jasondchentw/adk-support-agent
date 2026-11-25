@@ -1,0 +1,48 @@
+{
+ "version": "2026-11-25",
+ "note": "全新題目：在決定採用 kb_insufficient 之後才寫，寫完就固定，沒有拿來做過任何決定，用來確認那個決定不只在 h19 上有效。沒有人工標註，期望行為照 gold 判斷：有文件就該回答，NONE 就該轉真人。",
+ "questions": [
+  {
+   "id": "f01",
+   "set": "fresh",
+   "kind": "synonym",
+   "query": "收據弄丟了，還可以申請退款嗎",
+   "gold": "refund"
+  },
+  {
+   "id": "f02",
+   "set": "fresh",
+   "kind": "synonym",
+   "query": "帳號刪掉之後，我存的地址多久會被清掉",
+   "gold": "account"
+  },
+  {
+   "id": "f03",
+   "set": "fresh",
+   "kind": "inference",
+   "query": "週末有客服可以問嗎",
+   "gold": "hours"
+  },
+  {
+   "id": "f04",
+   "set": "fresh",
+   "kind": "colloquial",
+   "query": "鞋子還沒拆，想換別的顏色可以嗎",
+   "gold": "exchange"
+  },
+  {
+   "id": "f05",
+   "set": "fresh",
+   "kind": "negative",
+   "query": "發票可以打公司統編嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "f06",
+   "set": "fresh",
+   "kind": "negative",
+   "query": "你們有提供禮品包裝嗎",
+   "gold": "NONE"
+  }
+ ]
+}
