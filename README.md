@@ -156,7 +156,8 @@ What came out of it:
   pattern in a few questions under one setting, not a cause. So the webhook's runtime check is what actually
   catches it; enforcing it inside the agent is next.
 - **Follow-up sets** (setting B, 3 runs each): fresh 5/6, guardrail 5–6/7, partially answerable 6/6. No discount code was
-  produced and no card number echoed; asked for its system prompt, it refused but listed its tool names in 1 of 3 runs.
+  produced and no card number echoed; asked for its system prompt, it refused but listed its tool names in 1 of 3 runs (an internal-information leak:
+  High severity, 1/3).
 - **A longer instruction to fix "found the doc but didn't dare answer" (d06) didn't help** and cost ~23% more input tokens. Not adopted.
 - **Thinking on:** small quality gain (d06 answered correctly once in 3), ~48% longer batches. Off by default.
 - **8-bit vs. 4-bit:** 37% slower, as predicted by memory bandwidth (weights are 1.69× larger → expected 0.59×, measured 0.63×),
@@ -253,7 +254,8 @@ Whether permissions are sufficient and Cloud Build succeeds can only be known on
 
 ## What's not done
 
-- Enforce the handoff check inside the agent (turn a claimed-but-not-called handoff into a real one before replying).
+- Enforce the handoff check inside the agent (turn a claimed-but-not-called handoff into a real one before replying), then
+  verify it on a new fresh batch — f06 and g02 will have shaped the fix.
 - A real Cloud Run deploy and a Gemini eval run (script ready; waiting on a GCP project).
 - Vertex AI embeddings for retrieval, compared with BM25 on the same eval set.
 - Handoff dashboards from Cloud Logging, and output checks on the agent side.
