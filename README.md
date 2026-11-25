@@ -30,6 +30,8 @@
 | `reports/` | 每次評測和測速的原始結果，README 裡的數字都從這裡來 |
 | `Dockerfile` | 把 agent 包成 HTTP 服務（ADK 內建的 `api_server`），模型用環境變數選 |
 | `deploy/smoke_test.py` | 對跑起來的服務問兩題，確認查知識庫和轉真人兩條路都通 |
+| `webhook/` | Go 寫的 webhook 服務：接 CRM / LINE 這類系統送來的工單，驗簽章後轉給 agent，回傳答案和是否轉真人 |
+| `deploy/webhook_smoke.py` | 對 webhook 送四個簽好名的請求，從 webhook 一路驗到 agent |
 | `tests/` | 46 個測試，全部離線 |
 
 ## 安裝與執行
@@ -88,6 +90,69 @@ python deploy/smoke_test.py --url http://localhost:8080
 - ADK 的 `api_server` 本身**沒有驗證**，誰連得到就能呼叫。部署到 Cloud Run 時要設成需要登入
   （`--no-allow-unauthenticated`），冒煙測試再用 `--token "$(gcloud auth print-identity-token)"` 帶身分。
 - CI 每次推送都會建置映像檔、用規則版啟動容器，再跑一次冒煙測試。
+
+## Webhook 服務（Go）
+
+模擬外部系統（CRM、LINE 官方帳號）把客人的訊息用 webhook 送進來，由這個服務轉給 agent，再把結果回給對方。
+只用 Go 標準函式庫。
+
+```
+CRM / LINE ──POST /webhook/ticket（帶簽章）──▶ webhook ──/run──▶ agent（api_server）
+           ◀── 答案、用了哪些工具、是否轉真人、單號、警告 ──┘
+```
+
+```bash
+cd webhook
+go test -race ./...                       # 全部離線，用假的 agent
+
+# 先照上一節把 agent 跑在 8080，再開 webhook
+WEBHOOK_SECRET=至少16個字的密鑰 AGENT_URL=http://localhost:8080 go run .
+WEBHOOK_SECRET=同一個密鑰 python3 ../deploy/webhook_smoke.py --url http://localhost:8081
+```
+
+送進來的請求：
+
+```http
+POST /webhook/ticket
+X-Timestamp: 1795589805
+X-Signature: sha256=<HMAC-SHA256(密鑰, "時間戳.內容")>
+
+{"event_id": "evt-1", "customer_id": "c-42", "message": "你們有賣禮物卡嗎"}
+```
+
+回應：
+
+```json
+{"event_id": "evt-1", "customer_id": "c-42", "answer": "…已轉交真人客服，單號 H-…",
+ "tools": ["search_kb", "handoff_to_human"], "handed_off": true, "ticket_id": "H-…", "warnings": []}
+```
+
+設計上處理的幾件事：
+
+| 狀況 | 怎麼處理 |
+|---|---|
+| 假冒的請求 | 先驗 HMAC 簽章（固定時間比對）再解析內容；時間戳差超過 5 分鐘就拒絕，擋重放。401 |
+| 對方逾時重送同一事件 | 用 `event_id` 去重 10 分鐘：回上次的結果並加 `X-Duplicate: true`，不會重複開轉交單。同時到達的重送會等第一個做完 |
+| 第一次處理失敗 | 不記住這個事件，對方重送時會重新處理 |
+| agent 暫時連不上 | 開 session 失敗就重試。`/run` 不是冪等的（可能已經開了轉交單），只在確定沒處理到時重送：連線失敗、502、503、429；500 不重送 |
+| agent 重啟、session 不見 | 收到 404 就重開 session 再問一次 |
+| agent 太慢 | 預設 120 秒逾時，回 504 |
+| `customer_id` 會放進 agent 的網址 | 只允許英數字、`-`、`_`，最長 64 字，擋路徑注入。訊息最長 2000 字，請求最大 64KB |
+| 答案和實際動作對不上 | 回傳 `warnings`：嘴上說轉了但沒呼叫工具（`answer_claims_handoff_without_tool_call`，就是 h19 那種）、轉了卻沒告訴客人單號、沒有回答 |
+| 個資 | log 只記長度、工具、是否轉交和耗時，不記訊息內容 |
+| 部署時被關掉 | 收到 SIGTERM 會等處理中的請求做完（最多 10 秒）再結束 |
+
+| 環境變數 | 預設 | 說明 |
+|---|---|---|
+| `WEBHOOK_SECRET` | 必填 | 簽章密鑰，至少 16 字 |
+| `AGENT_URL` | `http://localhost:8080` | agent 的 `api_server` |
+| `AGENT_APP` | `support_agent` | |
+| `AGENT_TOKEN` | 空 | 有設就帶 `Authorization: Bearer`，給需要登入的 Cloud Run 用 |
+| `AGENT_TIMEOUT` | `120s` | |
+| `PORT` | `8081` | |
+
+CI 會跑 `gofmt`、`go vet`、`go test -race`，再把 agent 和 webhook 各包成容器放同一個網路，跑一次 `webhook_smoke.py`。
+webhook 的映像檔用 distroless，沒有 shell、不是 root。
 
 ## 評測怎麼設計
 

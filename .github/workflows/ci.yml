@@ -26,3 +26,42 @@ jobs:
       - run: test "$(docker exec agent id -u)" = "10001"   # 不是 root
       - if: always()
         run: docker logs agent
+
+  go:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: webhook
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race -count=1 -cover ./...
+
+  webhook-e2e:
+    runs-on: ubuntu-latest
+    needs: go
+    env:
+      WEBHOOK_SECRET: ci-only-secret-0123456789
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t adk-support-agent .
+      - run: docker build -t support-webhook webhook
+      - run: docker images support-webhook --format 'image size {{.Size}}'
+      # 兩個容器放同一個網路，webhook 用服務名稱找 agent
+      - run: docker network create support
+      - run: docker run -d --name agent --network support -e SUPPORT_AGENT_MODEL=baseline adk-support-agent
+      - run: docker run -d --name webhook --network support -p 8081:8081 -e WEBHOOK_SECRET -e AGENT_URL=http://agent:8080 support-webhook
+      - name: wait for both
+        run: |
+          for i in $(seq 1 30); do
+            docker exec agent python -c "import urllib.request;urllib.request.urlopen('http://localhost:8080/list-apps')" 2>/dev/null \
+              && curl -sf localhost:8081/healthz && exit 0
+            sleep 2
+          done; exit 1
+      - run: python3 deploy/webhook_smoke.py --url http://localhost:8081
+      - if: always()
+        run: docker logs webhook; docker logs agent
