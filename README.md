@@ -5,7 +5,7 @@
 
 知識庫（12 份文件）和題目（24 題，含人工標註）直接沿用 lab 的 `p11/`，所以兩邊的數字可以互相對照。
 
-目前是**第一階段：本機跑起來**。部署到 Cloud Run 是第二階段。
+本機跑得起來；部署到 Cloud Run 的腳本已經寫好並在 CI 檢查過，還沒有實際部署過（見「部署到 Cloud Run」）。
 
 ## 它做什麼
 
@@ -32,7 +32,8 @@
 | `deploy/smoke_test.py` | 對跑起來的服務問兩題，確認查知識庫和轉真人兩條路都通 |
 | `webhook/` | Go 寫的 webhook 服務：接 CRM / LINE 這類系統送來的工單，驗簽章後轉給 agent，回傳答案和是否轉真人 |
 | `deploy/webhook_smoke.py` | 對 webhook 送四個簽好名的請求，從 webhook 一路驗到 agent |
-| `tests/` | 46 個測試，全部離線 |
+| `deploy/cloudrun.sh` | 一行指令把 agent 和 webhook 部署到 Cloud Run，最後跑兩個冒煙測試 |
+| `tests/` | 52 個測試，全部離線（含部署腳本的檢查） |
 
 ## 安裝與執行
 
@@ -151,7 +152,8 @@ X-Signature: sha256=<HMAC-SHA256(密鑰, "時間戳.內容")>
 | `WEBHOOK_SECRET` | 必填 | 簽章密鑰，至少 16 字 |
 | `AGENT_URL` | `http://localhost:8080` | agent 的 `api_server` |
 | `AGENT_APP` | `support_agent` | |
-| `AGENT_TOKEN` | 空 | 有設就帶 `Authorization: Bearer`，給需要登入的 Cloud Run 用 |
+| `AGENT_AUTH` | 空 | 設成 `google`：在 Cloud Run 上向內建的 metadata 服務拿 ID token 呼叫 agent，到期前 5 分鐘自動換新，不需要金鑰檔 |
+| `AGENT_TOKEN` | 空 | 固定帶這個 token，只適合手動測試（ID token 一小時就過期） |
 | `AGENT_TIMEOUT` | `120s` | |
 | `PORT` | `8081` | |
 
@@ -162,6 +164,33 @@ X-Signature: sha256=<HMAC-SHA256(密鑰, "時間戳.內容")>
 
 CI 會跑 `gofmt`、`go vet`、`go test -race`，再把 agent 和 webhook 各包成容器放同一個網路，跑一次 `webhook_smoke.py`。
 webhook 的映像檔用 distroless，沒有 shell、不是 root。
+
+## 部署到 Cloud Run
+
+```bash
+gcloud auth login
+PROJECT_ID=你的專案 ./deploy/cloudrun.sh           # 部署，最後跑兩個冒煙測試；可以重複執行
+PROJECT_ID=你的專案 ./deploy/cloudrun.sh down      # 不用時刪掉兩個服務，避免計費
+DRY_RUN=1 PROJECT_ID=x ./deploy/cloudrun.sh        # 只印出會執行的指令
+```
+
+```
+CRM ──簽章──▶ support-webhook（公開，只開一台）──ID token──▶ support-agent（需要登入）──服務帳號──▶ Gemini
+```
+
+| 做法 | 原因 |
+|---|---|
+| 整個流程沒有任何 API 金鑰 | agent 用自己的服務帳號呼叫 Gemini（只有 `aiplatform.user`）；webhook 用自己的服務帳號呼叫 agent |
+| agent 設成需要登入 | `api_server` 本身沒有驗證。只有 webhook 的服務帳號有 `run.invoker`，外面連不進來 |
+| webhook 公開 | CRM 要打得到；擋假冒靠 HMAC 簽章 |
+| 簽章密鑰放 Secret Manager | 腳本用 `openssl rand` 產生後直接存進去，不經過終端機畫面；webhook 用 `--set-secrets` 讀 |
+| webhook 拿 ID token 不寫死 | token 一小時就過期，webhook 向 Cloud Run 的 metadata 服務拿、到期前換新 |
+| webhook `--max-instances 1` | 去重紀錄存在記憶體，多台會失效（見上一節的限制） |
+| 用 `--source` 部署 | Cloud Build 照 repo 裡的 Dockerfile 建映像，不用自己推映像；`.gcloudignore` 讓 agent 只上傳需要的檔案 |
+| 模型位置 `global` | `gemini-3.5-flash` 沒有開在 `asia-east1`，服務本身放 `asia-east1` |
+
+CI 用 `DRY_RUN` 跑這支腳本，檢查上面這些設定沒被改壞，並用 `gcloud ... --help` 核對每個參數名稱都存在。
+CI 沒辦法檢查的部分（權限是否足夠、Cloud Build 能不能建成功），要第一次實際部署時才知道。
 
 ## 評測怎麼設計
 
@@ -353,7 +382,8 @@ transformers 提示 Qwen3.5 的線性注意力層缺少加速套件、改用參�
 
 ## 還沒做的
 
-- 第二階段：用同一個 Docker 映像檔部署到 Cloud Run（需要登入才能呼叫），檢索換成 Vertex AI 的向量模型，和 BM25 用同一份評測集比較。
+- 實際部署到 Cloud Run 並用 Gemini 跑一次評測（腳本已備好，等 GCP 專案）。
+- 檢索換成 Vertex AI 的向量模型，和 BM25 用同一份評測集比較。
 - 第三階段：用 Cloud Logging 看轉交紀錄，補上輸出檢查（lab 的 P13）。
 - 第四階段：英文版 README 和一頁的評測報告。
 

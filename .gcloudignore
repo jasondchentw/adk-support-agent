@@ -1,0 +1,12 @@
+# gcloud run deploy --source . 上傳的內容：agent 的映像只需要 Dockerfile、requirements.txt、support_agent/
+.gcloudignore
+.git
+.github
+#!include:.gitignore
+bench/
+deploy/
+evals/
+reports/
+tests/
+webhook/
+*.md

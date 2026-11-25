@@ -21,7 +21,7 @@ def post(url, secret, payload, *, signature=None):
     req = urllib.request.Request(url + "/webhook/ticket", data=body, method="POST",
                                  headers={"Content-Type": "application/json", "X-Timestamp": ts, "X-Signature": sig})
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with urllib.request.urlopen(req, timeout=150) as r:
             return r.status, dict(r.headers), json.loads(r.read())
     except urllib.error.HTTPError as e:
         return e.code, dict(e.headers), None

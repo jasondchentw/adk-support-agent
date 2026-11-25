@@ -16,12 +16,13 @@ import (
 
 // AgentClient 呼叫 ADK api_server：每個客人一個 session，問題送到 /run。
 type AgentClient struct {
-	BaseURL    string
-	App        string
-	Token      string // Cloud Run 要求登入時放 ID token；本機留空
-	HTTP       *http.Client
-	MaxRetries int
-	Backoff    time.Duration
+	BaseURL     string
+	App         string
+	Token       string                                    // 固定的 token（本機測試用）；本機不需要登入就留空
+	TokenSource func(ctx context.Context) (string, error) // 有設就每次向它拿 token（Cloud Run 上用 metadata 服務）
+	HTTP        *http.Client
+	MaxRetries  int
+	Backoff     time.Duration
 
 	mu       sync.Mutex
 	sessions map[string]*sessionSlot // customer_id → session
@@ -47,6 +48,9 @@ var errSessionGone = errors.New("agent 找不到這個 session")
 // errNotProcessed 標記「確定沒有送進 agent 處理」的錯誤：沒開出 session、連不上、被擋在門口（429/503）。
 // 只有這種錯誤可以讓上游重送；其他錯誤（逾時、500、讀回應失敗）agent 可能已經開了轉交單，結果不明。
 var errNotProcessed = errors.New("請求沒有送進 agent")
+
+// errNoToken：拿不到登入用的 token，請求根本還沒送出。
+var errNoToken = errors.New("拿不到呼叫 agent 的 token")
 
 type statusError struct {
 	Status int
@@ -211,8 +215,14 @@ func (c *AgentClient) post(ctx context.Context, path string, body, out any) erro
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if c.Token != "" {
-		req.Header.Set("Authorization", "Bearer "+c.Token)
+	token := c.Token
+	if c.TokenSource != nil {
+		if token, err = c.TokenSource(ctx); err != nil {
+			return fmt.Errorf("%w：%w", errNoToken, err)
+		}
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
@@ -248,6 +258,9 @@ func (c *AgentClient) retry(ctx context.Context, call func() error, retryable fu
 // 429、503 是服務在門口拒收（Cloud Run 沒有空的執行個體時也回這兩個）。
 // 502 不算：經過代理時，它也可能代表 agent 處理到一半連線斷了。
 func isSafeToResend(err error) bool {
+	if errors.Is(err, errNoToken) {
+		return true
+	}
 	var se *statusError
 	if errors.As(err, &se) {
 		return se.Status == http.StatusServiceUnavailable || se.Status == http.StatusTooManyRequests

@@ -5,7 +5,8 @@
 //	WEBHOOK_SECRET  必填，和 CRM 共用的簽章金鑰，至少 16 個字元
 //	AGENT_URL       agent 服務位址，預設 http://localhost:8080
 //	AGENT_APP       agent 名稱，預設 support_agent
-//	AGENT_TOKEN     agent 要求登入時（例如 Cloud Run）帶的 token，預設不帶
+//	AGENT_AUTH      設成 google：在 Cloud Run 上自動向 metadata 服務拿 ID token 呼叫 agent（會自動換新）
+//	AGENT_TOKEN     固定帶這個 token，只適合手動測試（ID token 一小時就過期）
 //	AGENT_TIMEOUT   等 agent 回答的上限，預設 120s
 //	PORT            這個服務的埠號，預設 8081
 package main
@@ -36,6 +37,14 @@ func main() {
 	}
 	agent := NewAgentClient(env("AGENT_URL", "http://localhost:8080"), env("AGENT_APP", "support_agent"),
 		os.Getenv("AGENT_TOKEN"), timeout)
+	switch auth := os.Getenv("AGENT_AUTH"); auth {
+	case "":
+	case "google":
+		agent.TokenSource = newMetadataToken(agent.BaseURL).Token
+	default:
+		log.Error("AGENT_AUTH 只能是 google 或不設", "value", auth)
+		os.Exit(1)
+	}
 	server := &http.Server{
 		Addr:              ":" + env("PORT", "8081"),
 		Handler:           NewServer([]byte(secret), agent, log, timeout).Routes(),
@@ -47,7 +56,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go func() {
-		log.Info("webhook 啟動", "addr", server.Addr, "agent", agent.BaseURL)
+		log.Info("webhook 啟動", "addr", server.Addr, "agent", agent.BaseURL, "agent_auth", os.Getenv("AGENT_AUTH"))
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Error("服務停止", "error", err.Error())
 			os.Exit(1)

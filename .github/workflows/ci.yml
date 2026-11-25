@@ -9,8 +9,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt rank_bm25
+      - run: gcloud version | head -1      # 部署腳本的測試用 gcloud --help 核對參數名稱
+      - run: shellcheck deploy/cloudrun.sh
       # 全部用規則版模型，不需要任何金鑰
       - run: python -m pytest -q
+        env:
+          REQUIRE_GCLOUD: "1"
 
   docker:
     runs-on: ubuntu-latest
