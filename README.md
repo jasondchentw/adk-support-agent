@@ -28,7 +28,10 @@ number) but no `handoff_to_human` call happened in this turn, the reply is repla
 ADK runs the tool, a real ticket is opened, and the model rewrites its answer with the real ticket ID — so the customer,
 the ticket queue and the eval traces agree. It exists because changing the prompt and the tool didn't stop the model from
 inventing handoffs (see Results). `SUPPORT_AGENT_GUARD=off` disables it for comparison. The eval metric `handoff_claim` and
-the guard share one rule; the Go webhook keeps an equivalent check as a second layer.
+the guard share one rule; the Go webhook keeps an equivalent check as a second layer. Because the guard *acts* on a match,
+the rule only counts a handoff to a person ("handed to the courier" or "refund sent to the bank" don't count; tested on
+both sides). It checks complete replies only: with SSE streaming, partial text reaches the client before the check (the
+webhook uses the non-streaming `/run`).
 
 | Path | What it is |
 |---|---|

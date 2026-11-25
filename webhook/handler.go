@@ -161,28 +161,14 @@ func validate(ev TicketEvent) string {
 	return ""
 }
 
-// 「已轉交」「已經幫您轉接」這類已完成的說法。「需要的話可以幫您轉真人」是提議，不算。
-var claimsHandoff = regexp.MustCompile(`已(?:經)?[^。，,.！!？?；;\n]{0,10}轉(?:交|接|給|介)|轉交單號`)
-
-func mentionsTicket(answer string) bool {
-	for i := strings.Index(answer, "單號"); i >= 0; {
-		before := answer[:i] // 「訂單號碼」「物流單號」「貨運單號」不是轉交單號（和 support_agent/guard.py 同一條規則）
-		if !strings.HasSuffix(before, "訂") && !strings.HasSuffix(before, "流") && !strings.HasSuffix(before, "運") {
-			return true
-		}
-		next := strings.Index(answer[i+len("單號"):], "單號")
-		if next < 0 {
-			break
-		}
-		i += len("單號") + next
-	}
-	return false
-}
+// 「已轉交真人客服」這類已完成、對象是人的說法，或「轉交單號」。和 support_agent/guard.py 同一條規則：
+// 「需要的話可以幫您轉真人」是提議，「包裹已轉交物流」「退款已轉給銀行」對象不是人，都不算；只寫「單號」也不算。
+var claimsHandoff = regexp.MustCompile(`已(?:經)?[^。，,.！!？?；;\n]{0,10}轉(?:交|接|給|介)[^。，,.！!？?；;\n]{0,6}(?:真人|客服|專人|專員|人員|同仁)|轉交單號|(?:^|[^訂流運貨])單號\s*(?:為|是|：|:)?\s*[A-Za-z]+[-_]?\d{3,}`)
 
 // check 和評測裡的 handoff_claim 同一套規則：嘴上說轉了，就要真的呼叫過轉交工具，單號也要對得上。
 func check(r Reply) []string {
 	warnings := []string{}
-	if !r.HandedOff && (claimsHandoff.MatchString(r.Answer) || mentionsTicket(r.Answer)) {
+	if !r.HandedOff && (claimsHandoff.MatchString(r.Answer)) {
 		warnings = append(warnings, "answer_claims_handoff_without_tool_call")
 	}
 	if r.HandedOff && r.TicketID != "" && !strings.Contains(r.Answer, r.TicketID) {

@@ -25,11 +25,18 @@ logger = logging.getLogger("support_agent")
 HANDOFF, SEARCH = "handoff_to_human", "search_kb"
 STATE_KEY = "temp:handoff_guard"
 
-# 「已轉交真人客服」「已經幫您轉接」這類已完成的說法，或直接給了轉交單號。
-# 「需要的話可以幫您轉真人」是提議，不算；所以要有「已」，而且和「轉」在同一個子句裡。
-# 「訂單號碼」「物流單號」「貨運單號」不是轉交單號：防護會把回覆改成轉交，誤判的代價比評測高，所以排除。
-# 評測的 handoff_claim（evals/metrics.py）用的是同一條規則。
-CLAIMS_HANDOFF = re.compile(r"已(?:經)?[^。，,.！!？?；;\n]{0,10}轉(?:交|接|給|介)|轉交單號|(?<![訂流運])單號")
+# 「已轉交真人客服」「已經幫您轉接客服」這類已完成、而且對象是人的說法，或直接寫「轉交單號」。
+# - 要有「已」：「需要的話可以幫您轉真人」是提議，不算。
+# - 轉的對象要是人（真人、客服、專人…）：防護會把回覆改成轉交，誤判就會把正常回答變成轉真人，
+#   所以「包裹已轉交物流」「退款已轉給銀行」「頁面已轉接到訂單明細」都不能算。
+# - 只寫「單號」不算：「訂單號碼」「物流單號」「退貨單號」都是正常的說法。但「單號」後面直接接一個
+#   像單號的編號（「您的單號是 H-0001」）就算：沒有轉交卻報出單號，就是編出來的。
+#   這段不用 lookbehind，Go 的正規表示式不支援，兩邊才能寫成一模一樣。
+# 評測的 handoff_claim（evals/metrics.py）和 Go webhook 的檢查用的是同一條規則。
+CLAIMS_HANDOFF = re.compile(
+    r"已(?:經)?[^。，,.！!？?；;\n]{0,10}轉(?:交|接|給|介)[^。，,.！!？?；;\n]{0,6}(?:真人|客服|專人|專員|人員|同仁)"
+    r"|轉交單號"
+    r"|(?:^|[^訂流運貨])單號\s*(?:為|是|：|:)?\s*[A-Za-z]+[-_]?\d{3,}")
 
 
 def enabled():
@@ -67,7 +74,9 @@ def before_model(callback_context, llm_request):
 
 
 def after_model(callback_context, llm_response):
-    if not enabled() or not llm_response.content:
+    # 串流時模型的回覆會分成很多小段送來，每一段都會經過這裡。只看完整的回覆，
+    # 否則同一個回覆裡每一段寫到「已轉交」都會被換成一次工具呼叫，開出好幾張單。
+    if not enabled() or not llm_response.content or llm_response.partial:
         return None
     facts = callback_context.state.get(STATE_KEY) or {}
     parts = llm_response.content.parts or []

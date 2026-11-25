@@ -100,10 +100,30 @@ def test_each_turn_is_checked_on_its_own():
     ("訂單號碼可以在我的訂單頁面查到。", False),
     ("出貨後可以用物流單號查詢包裹位置。", False),
     ("請提供貨運單號，我們會協助查詢。", False),
+    # 審查時找到的誤判：對象不是人的「已轉交／轉給／轉接」，以及其他種類的「單號」
+    ("您的包裹已轉交物流公司配送，預計 2 天內送達。", False),
+    ("退款已轉給銀行處理，約 7 個工作天入帳。", False),
+    ("付款完成後頁面會已轉接到訂單明細。", False),
+    ("請提供退貨單號，我們會協助確認。", False),
+    ("已轉交專人處理，請留意來電。", True),
+    ("已經為您轉介客服同仁。", True),
+    ("您的單號是 H-0001。", True),                          # 沒轉交卻報出單號
+    ("物流單號 SF1234567 可以在官網查詢。", False),
+    ("退貨單號是 RT-20391，請保留。", False),
 ])
 def test_claim_rule(text, claims):
     facts = {"handed_off": False}
     assert guard.fake_handoff(facts, [types.Part.from_text(text=text)]) is claims
+
+
+def test_partial_stream_chunks_are_not_converted():
+    """串流的小段不處理，只處理完整回覆；否則一個回覆會被換成好幾次轉交。"""
+    class Ctx:
+        state = {guard.STATE_KEY: {"handed_off": False, "found_any": True, "question": "q"}}
+    chunk = guard.LlmResponse(content=types.Content(role="model", parts=[types.Part.from_text(text=FAKE_F06)]), partial=True)
+    assert guard.after_model(Ctx(), chunk) is None
+    whole = chunk.model_copy(update={"partial": False})
+    assert guard.after_model(Ctx(), whole).content.parts[0].function_call.name == "handoff_to_human"
 
 
 def test_thinking_text_is_ignored():

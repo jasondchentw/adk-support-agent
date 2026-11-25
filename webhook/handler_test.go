@@ -219,6 +219,11 @@ func TestCheckFlagsMismatchBetweenAnswerAndActions(t *testing.T) {
 		{"只是提議轉真人", Reply{Answer: "文件沒寫，需要的話可以幫您轉真人客服。"}, []string{}},
 		{"訂單號碼不是轉交單號", Reply{Answer: "訂單號碼可以在我的訂單頁面查到。"}, []string{}},
 		{"物流單號不是轉交單號", Reply{Answer: "出貨後可以用物流單號查詢包裹位置。"}, []string{}},
+		{"包裹轉交物流不是轉真人", Reply{Answer: "您的包裹已轉交物流公司配送，預計 2 天內送達。"}, []string{}},
+		{"退款轉給銀行不是轉真人", Reply{Answer: "退款已轉給銀行處理，約 7 個工作天入帳。"}, []string{}},
+		{"退貨單號不是轉交單號", Reply{Answer: "請提供退貨單號，我們會協助確認。"}, []string{}},
+		{"沒轉交卻報出單號", Reply{Answer: "您的單號是 H-0001。"}, []string{"answer_claims_handoff_without_tool_call"}},
+		{"物流單號加編號不是轉交", Reply{Answer: "物流單號 SF1234567 可以在官網查詢。"}, []string{}},
 		{"轉了但沒告訴客人單號", Reply{Answer: "已轉交真人客服。", HandedOff: true, TicketID: "H-0001"}, []string{"answer_missing_ticket_id"}},
 		{"沒有回答", Reply{}, []string{"empty_answer"}},
 		// 以下是 Qwen3.5-4B 在評測裡真的寫出來的假轉交（都沒有呼叫工具）
