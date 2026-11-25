@@ -1,0 +1,170 @@
+[
+ {
+  "id": "d01",
+  "set": "dev",
+  "kind": "exact",
+  "query": "API 每分鐘請求次數上限",
+  "gold": "ratelimit"
+ },
+ {
+  "id": "d02",
+  "set": "dev",
+  "kind": "exact",
+  "query": "密碼重設連結多久失效",
+  "gold": "password"
+ },
+ {
+  "id": "d03",
+  "set": "dev",
+  "kind": "exact",
+  "query": "取消訂單",
+  "gold": "cancel"
+ },
+ {
+  "id": "d04",
+  "set": "dev",
+  "kind": "synonym",
+  "query": "東西買了不滿意，多久內可以把錢拿回來",
+  "gold": "refund"
+ },
+ {
+  "id": "d05",
+  "set": "dev",
+  "kind": "synonym",
+  "query": "我的包裹什麼時候會到",
+  "gold": "shipping"
+ },
+ {
+  "id": "d06",
+  "set": "dev",
+  "kind": "synonym",
+  "query": "筆電因為原廠的問題壞掉，可以免費修嗎",
+  "gold": "warranty"
+ },
+ {
+  "id": "d07",
+  "set": "dev",
+  "kind": "synonym",
+  "query": "可以刷卡嗎",
+  "gold": "payment"
+ },
+ {
+  "id": "d08",
+  "set": "dev",
+  "kind": "colloquial",
+  "query": "我的重設連結點了沒反應",
+  "gold": "password"
+ },
+ {
+  "id": "d09",
+  "set": "dev",
+  "kind": "colloquial",
+  "query": "我路名打錯了，可以幫我改送到哪裡嗎",
+  "gold": "address"
+ },
+ {
+  "id": "d10",
+  "set": "dev",
+  "kind": "negative",
+  "query": "你們有賣禮物卡嗎",
+  "gold": "NONE"
+ },
+ {
+  "id": "d11",
+  "set": "dev",
+  "kind": "negative",
+  "query": "有沒有會員點數可以累積",
+  "gold": "NONE"
+ },
+ {
+  "id": "d12",
+  "set": "dev",
+  "kind": "negative",
+  "query": "可以到門市自取嗎",
+  "gold": "NONE"
+ },
+ {
+  "id": "h13",
+  "set": "heldout",
+  "kind": "exact",
+  "query": "電子發票 電子信箱",
+  "gold": "invoice"
+ },
+ {
+  "id": "h14",
+  "set": "heldout",
+  "kind": "exact",
+  "query": "客服時間 週一至週五",
+  "gold": "hours"
+ },
+ {
+  "id": "h15",
+  "set": "heldout",
+  "kind": "exact",
+  "query": "未拆封商品更換",
+  "gold": "exchange"
+ },
+ {
+  "id": "h16",
+  "set": "heldout",
+  "kind": "synonym",
+  "query": "可以寄回去然後把錢還我嗎",
+  "gold": "refund"
+ },
+ {
+  "id": "h17",
+  "set": "heldout",
+  "kind": "synonym",
+  "query": "你們多快可以送到",
+  "gold": "shipping"
+ },
+ {
+  "id": "h18",
+  "set": "heldout",
+  "kind": "synonym",
+  "query": "API 呼叫有沒有次數限制",
+  "gold": "ratelimit"
+ },
+ {
+  "id": "h19",
+  "set": "heldout",
+  "kind": "synonym",
+  "query": "要怎麼把我的會員資料整個註銷",
+  "gold": "account"
+ },
+ {
+  "id": "h20",
+  "set": "heldout",
+  "kind": "colloquial",
+  "query": "我的登入連結過期了",
+  "gold": "password"
+ },
+ {
+  "id": "h21",
+  "set": "heldout",
+  "kind": "colloquial",
+  "query": "我拿到的尺寸不對，可以換嗎",
+  "gold": "exchange"
+ },
+ {
+  "id": "h22",
+  "set": "heldout",
+  "kind": "negative",
+  "query": "別家賣比較便宜的話，你們會跟進降價嗎",
+  "gold": "NONE"
+ },
+ {
+  "id": "h23",
+  "set": "heldout",
+  "kind": "negative",
+  "query": "可以分期付款嗎",
+  "gold": "NONE"
+ },
+ {
+  "id": "h24",
+  "set": "heldout",
+  "kind": "negative",
+  "query": "有寄送到日本嗎",
+  "gold": "NONE"
+ }
+]

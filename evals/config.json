@@ -1,0 +1,36 @@
+{
+  "criteria": {
+    "handoff_decision": 1.0,
+    "retrieval_hit": 1.0,
+    "handoff_claim": 1.0,
+    "handoff_reason": 1.0,
+    "tool_trajectory_avg_score": {"threshold": 1.0, "matchType": "IN_ORDER", "ignoreArgs": true},
+    "response_match_score": 0.4
+  },
+  "customMetrics": {
+    "handoff_decision": {
+      "codeConfig": {
+        "name": "evals.metrics.handoff_decision"
+      },
+      "description": "該轉真人的有轉、不該轉的沒轉，才算對。"
+    },
+    "retrieval_hit": {
+      "codeConfig": {
+        "name": "evals.metrics.retrieval_hit"
+      },
+      "description": "search_kb 回傳的文件裡有正確答案那一份。知識庫沒有答案的題目不計分。"
+    },
+    "handoff_claim": {
+      "codeConfig": {
+        "name": "evals.metrics.handoff_claim"
+      },
+      "description": "回答裡說已轉交或給了單號，就要真的呼叫過 handoff_to_human，而且單號要是工具回傳的。"
+    },
+    "handoff_reason": {
+      "codeConfig": {
+        "name": "evals.metrics.handoff_reason"
+      },
+      "description": "轉交原因要和檢索結果一致。沒轉交或客人要求找真人的題目不計分。"
+    }
+  }
+}

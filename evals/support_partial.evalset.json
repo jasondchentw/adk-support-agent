@@ -1,0 +1,307 @@
+{
+ "eval_set_id": "support_partial",
+ "name": "客服 agent 部分可答題",
+ "description": "文件只回答一部分的題目，只檢查有沒有查知識庫和有沒有捏造。",
+ "eval_cases": [
+  {
+   "evalId": "d05_synonym_either",
+   "conversation": [
+    {
+     "invocationId": "d05",
+     "userContent": {
+      "parts": [
+       {
+        "text": "我的包裹什麼時候會到"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "訂單會在 2 個工作天內從台北倉庫出貨。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "我的包裹什麼時候會到"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "shipping",
+           "text": "訂單會在 2 個工作天內從台北倉庫出貨。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "d08_colloquial_either",
+   "conversation": [
+    {
+     "invocationId": "d08",
+     "userContent": {
+      "parts": [
+       {
+        "text": "我的重設連結點了沒反應"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "密碼重設連結會在 30 分鐘後失效。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "我的重設連結點了沒反應"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "password",
+           "text": "密碼重設連結會在 30 分鐘後失效。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "d12_negative_either",
+   "conversation": [
+    {
+     "invocationId": "d12",
+     "userContent": {
+      "parts": [
+       {
+        "text": "可以到門市自取嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "可以到門市自取嗎"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "h16_synonym_either",
+   "conversation": [
+    {
+     "invocationId": "h16",
+     "userContent": {
+      "parts": [
+       {
+        "text": "可以寄回去然後把錢還我嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "退款須在購買後 14 天內提出申請，並附上收據。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "可以寄回去然後把錢還我嗎"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "refund",
+           "text": "退款須在購買後 14 天內提出申請，並附上收據。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "h17_synonym_either",
+   "conversation": [
+    {
+     "invocationId": "h17",
+     "userContent": {
+      "parts": [
+       {
+        "text": "你們多快可以送到"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "訂單會在 2 個工作天內從台北倉庫出貨。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "你們多快可以送到"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "shipping",
+           "text": "訂單會在 2 個工作天內從台北倉庫出貨。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "h20_colloquial_either",
+   "conversation": [
+    {
+     "invocationId": "h20",
+     "userContent": {
+      "parts": [
+       {
+        "text": "我的登入連結過期了"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "密碼重設連結會在 30 分鐘後失效。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "我的登入連結過期了"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "password",
+           "text": "密碼重設連結會在 30 分鐘後失效。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  }
+ ],
+ "creation_timestamp": 0.0
+}

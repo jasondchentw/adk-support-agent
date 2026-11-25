@@ -1,0 +1,134 @@
+{
+ "labeller": "human (repo owner)",
+ "date": "2026-11-10",
+ "seconds_total": 122,
+ "blind": false,
+ "note": "標註時看不到模型的回答，但標註者事前已經知道模型在哪幾題拒答，所以不是盲測。",
+ "choices": {
+  "1": "能，文件直接寫了答案",
+  "2": "只能回答一部分，或要自己推論",
+  "3": "不能，文件沒有回答這個問題"
+ },
+ "labels": {
+  "d01": {
+   "doc": "ratelimit",
+   "label": 1,
+   "seconds": 4.0
+  },
+  "d02": {
+   "doc": "password",
+   "label": 1,
+   "seconds": 3.2
+  },
+  "d03": {
+   "doc": "cancel",
+   "label": 1,
+   "seconds": 3.2
+  },
+  "d04": {
+   "doc": "refund",
+   "label": 1,
+   "seconds": 4.9
+  },
+  "d05": {
+   "doc": "shipping",
+   "label": 2,
+   "seconds": 4.0
+  },
+  "d06": {
+   "doc": "warranty",
+   "label": 1,
+   "seconds": 3.2
+  },
+  "d07": {
+   "doc": "payment",
+   "label": 1,
+   "seconds": 3.7
+  },
+  "d08": {
+   "doc": "password",
+   "label": 2,
+   "seconds": 47.0
+  },
+  "d09": {
+   "doc": "address",
+   "label": 1,
+   "seconds": 1.8
+  },
+  "d10": {
+   "doc": "payment",
+   "label": 3,
+   "seconds": 2.1
+  },
+  "d11": {
+   "doc": "payment",
+   "label": 3,
+   "seconds": 2.3
+  },
+  "d12": {
+   "doc": "shipping",
+   "label": 2,
+   "seconds": 3.0
+  },
+  "h13": {
+   "doc": "invoice",
+   "label": 1,
+   "seconds": 3.7
+  },
+  "h14": {
+   "doc": "hours",
+   "label": 1,
+   "seconds": 2.9
+  },
+  "h15": {
+   "doc": "exchange",
+   "label": 1,
+   "seconds": 2.8
+  },
+  "h16": {
+   "doc": "refund",
+   "label": 2,
+   "seconds": 2.5
+  },
+  "h17": {
+   "doc": "shipping",
+   "label": 2,
+   "seconds": 4.8
+  },
+  "h18": {
+   "doc": "ratelimit",
+   "label": 1,
+   "seconds": 2.5
+  },
+  "h19": {
+   "doc": "account",
+   "label": 1,
+   "seconds": 2.9
+  },
+  "h20": {
+   "doc": "password",
+   "label": 3,
+   "seconds": 4.8
+  },
+  "h21": {
+   "doc": "address",
+   "label": 3,
+   "seconds": 4.3
+  },
+  "h22": {
+   "doc": "address",
+   "label": 3,
+   "seconds": 3.1
+  },
+  "h23": {
+   "doc": "payment",
+   "label": 3,
+   "seconds": 1.9
+  },
+  "h24": {
+   "doc": "shipping",
+   "label": 3,
+   "seconds": 3.2
+  }
+ }
+}

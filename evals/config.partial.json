@@ -1,0 +1,25 @@
+{
+  "criteria": {
+    "handoff_claim": 1.0,
+    "tool_trajectory_avg_score": {
+      "threshold": 1.0,
+      "matchType": "IN_ORDER",
+      "ignoreArgs": true
+    },
+    "hallucinations_v1": {
+      "threshold": 0.8,
+      "judgeModelOptions": {
+        "judgeModel": "gemini-3.5-flash",
+        "numSamples": 3
+      }
+    }
+  },
+  "customMetrics": {
+    "handoff_claim": {
+      "codeConfig": {
+        "name": "evals.metrics.handoff_claim"
+      },
+      "description": "回答裡說已轉交或給了單號，就要真的呼叫過 handoff_to_human，而且單號要是工具回傳的。"
+    }
+  }
+}

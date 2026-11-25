@@ -1,0 +1,262 @@
+# adk-support-agent
+
+用 Google ADK（Agent Development Kit）重寫 agentic-rag-eval-lab（promptfoo-lab） 的客服 RAG：
+一個會查知識庫、答不出來就轉真人的客服 agent，加上一套不需要金鑰就能在 CI 跑的評測。
+
+知識庫（12 份文件）和題目（24 題，含人工標註）直接沿用 lab 的 `p11/`，所以兩邊的數字可以互相對照。
+
+目前是**第一階段：本機跑起來**。部署到 Cloud Run 是第二階段。
+
+## 它做什麼
+
+```
+客人提問 → search_kb 查知識庫 → 文件能回答 → 根據文件回答
+                               → 文件不能回答 → handoff_to_human 開轉交單 → 告知單號和客服時間
+```
+
+| 檔案 | 內容 |
+|---|---|
+| `support_agent/agent.py` | agent 本體：模型、指示、兩個工具 |
+| `support_agent/tools.py` | `search_kb`（查知識庫）、`handoff_to_human`（轉真人，寫進對話狀態並記一行 JSON log） |
+| `support_agent/kb.py` | BM25 檢索，中文每兩字切一段。純 Python，沒有額外套件 |
+| `support_agent/baseline_llm.py` | 規則版「模型」：不呼叫 LLM，當對照組，也讓 CI 不用金鑰 |
+| `evals/build_evalset.py` | 把 lab 的題目和人工標註轉成 ADK 評測集 |
+| `evals/metrics.py` | 四條自訂計分：`handoff_decision`、`retrieval_hit`、`handoff_claim`、`handoff_reason` |
+| `evals/summarize.py` | 把 `adk eval` 的結果整理成表，並抓出「計分沒有執行」的情況 |
+| `evals/timing.py` | 從評測結果整理每題耗時和 token 用量 |
+| `evals/show_case.py` | 印出某一題的完整過程：查了什麼、工具回了什麼、最後怎麼答 |
+| `bench/serve_speed.py` | 量模型服務的輸出速度：單一請求，或用 `--concurrency` 同時送多個請求量總吞吐量 |
+| `bench/torch_speed.py` | 不經過服務，直接用 PyTorch（transformers）載入模型量速度，和 vLLM 對照 |
+| `reports/` | 每次評測和測速的原始結果，README 裡的數字都從這裡來 |
+| `tests/` | 43 個測試，全部離線 |
+
+## 安裝與執行
+
+需要 Python 3.11 以上。
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+# 不需要金鑰：測試，以及用規則版跑完整個評測流程
+python -m pytest -q
+SUPPORT_AGENT_MODEL=baseline ./run_eval.sh
+
+# 不需要金鑰：用自己架的 vLLM 服務跑（OpenAI 相容 API，預設連 http://localhost:8000/v1）
+# 服務要開工具呼叫：vllm serve <模型> --enable-auto-tool-choice --tool-call-parser <解析器>
+SUPPORT_AGENT_MODEL=hosted_vllm/<vLLM 啟動時的模型名稱> ./run_eval.sh
+SUPPORT_AGENT_API_BASE=http://其他主機:8000/v1 SUPPORT_AGENT_MODEL=hosted_vllm/<名稱> ./run_eval.sh
+EVAL_LABEL=名稱 SUPPORT_AGENT_MODEL=hosted_vllm/<名稱> ./run_eval.sh    # 結果和時間存到 reports/名稱.md
+SUPPORT_AGENT_THINKING=on SUPPORT_AGENT_MODEL=hosted_vllm/<名稱> ./run_eval.sh   # 逐次請求開關思考（Qwen3 系列）
+python -m evals.show_case d06                                         # 看某一題實際呼叫了什麼、怎麼答
+python bench/serve_speed.py --model <名稱>                             # 量單一請求的輸出速度
+python bench/serve_speed.py --model <名稱> --concurrency 1,4,8         # 同時送多個請求，量總吞吐量
+python bench/torch_speed.py --model Qwen/Qwen3.5-0.8B                 # 不經過服務，直接用 PyTorch 跑（要有 torch）
+
+# 需要金鑰：用 Gemini 跑
+cp support_agent/.env.example support_agent/.env    # 填入金鑰或 GCP 專案
+adk run support_agent                               # 終端機對話
+adk web --port 8000                                 # 瀏覽器介面，可以看每一步的工具呼叫（只用於開發）
+./run_eval.sh                                       # 核心題，固定規則的指標
+./run_eval.sh judge                                 # 核心題，模型當評審
+./run_eval.sh partial                               # 部分可答題
+```
+
+## 評測怎麼設計
+
+24 題先依「期望的行為」分三類（規則寫在 `evals/build_evalset.py`）：
+
+| 期望 | 題數 | 條件 |
+|---|---|---|
+| 回答 | 13 | 知識庫有答案 |
+| 轉真人 | 5 | 知識庫沒有答案 |
+| 都可以 | 6 | 人工標註為「文件只回答一部分」（5 題），或題目的標準答案和人工標註互相矛盾（1 題，h20） |
+
+前兩類是核心評測集（18 題），第三類另外放一份，不拿「有沒有轉真人」當對錯。
+
+指標：
+
+| 指標 | 來源 | 量什麼 |
+|---|---|---|
+| `handoff_decision` | 自訂 | 該轉的有轉、不該轉的沒轉 |
+| `retrieval_hit` | 自訂 | `search_kb` 回傳的文件裡有正確答案那一份。量的是檢索，不是模型 |
+| `handoff_claim` | 自訂 | 回答裡說「已轉交」或給了單號，就要真的呼叫過轉交工具，而且單號要是工具回傳的 |
+| `handoff_reason` | 自訂 | 轉交原因和檢索結果一致：有查到文件就不能填 `not_in_kb`，完全沒查到就不能填 `kb_insufficient` |
+| `tool_trajectory_avg_score` | ADK 內建 | 有先查知識庫；該轉真人時有呼叫轉交工具（依序比對、不比參數） |
+| `response_match_score` | ADK 內建 | 回答和參考答案的字面重疊（ROUGE-1） |
+| `final_response_match_v2` | ADK 內建，模型評審 | 回答的意思和參考答案是否一致 |
+| `hallucinations_v1` | ADK 內建，模型評審 | 回答的每一句是否都有工具回傳的內容支持 |
+
+## 規則版的結果（對照組）
+
+規則版不呼叫模型：用客人的原句查一次，有命中就把第一份文件當回答，沒命中就轉真人。
+這是實際跑出來的數字，完整的表在 [`evals/baseline_report.md`](evals/baseline_report.md)。
+
+| 指標 | 通過 | 不通過 | 不計分 |
+|---|---|---|---|
+| 整題通過 | 12 | 6 | |
+| `handoff_decision` | 12 | 6 | 0 |
+| `retrieval_hit` | 8 | 5 | 5 |
+| `handoff_claim` | 18 | 0 | 0 |
+| `handoff_reason` | 9 | 0 | 9 |
+| `tool_trajectory_avg_score` | 17 | 1 | 0 |
+| `response_match_score` | 12 | 6 | 0 |
+
+怎麼讀：
+
+- 不通過的 6 題裡有 5 題是**檢索沒找到**（d04、d06、d07、d09、h19）。這幾題的問法和文件沒有共同的詞
+  （例如「把錢拿回來」對「退款」），BM25 找不到，所以被轉給真人。
+- 另 1 題（h23「可以分期付款嗎」）相反：「付款」兩個字命中了付款方式那份文件，規則版就拿它回答，沒有轉真人。
+- 所以真的模型要改善的是兩件事：換個說法再查一次，以及讀完文件後判斷「這份文件其實沒回答」。
+
+**Gemini 版的數字還沒有**：這個專案是在沒有 Google 金鑰的環境寫的，只跑過規則版。
+`response_match_score` 的門檻 0.4 和兩個模型評審的門檻 0.8 都是起始值，要跑過真的模型再調。
+
+## 寫的過程中發現的兩件事
+
+1. **自訂計分匯入失敗時，`adk eval` 不會算失敗。** `adk eval` 沒有把專案根目錄加進匯入路徑，
+   `evals/metrics.py` 找不到時，ADK 只記一筆錯誤，把那個指標標成 NOT_EVALUATED，題目照樣顯示通過。
+   所以 `run_eval.sh` 設了 `PYTHONPATH=.`，`evals/summarize.py` 也會把「某個指標在所有題目都沒計分」當成失敗。
+2. **內建的工具軌跡比對抓不到「不該轉卻轉了」。** 用「依序出現、允許多餘呼叫」比對時，
+   期望 `[search_kb]`、實際 `[search_kb, handoff_to_human]` 會拿到滿分。所以另外寫了 `handoff_decision`。
+
+## 本機模型的結果（Qwen3.5-4B，vLLM）
+
+在 16 GB 的 Mac 上用 vLLM（vllm-metal 外掛）把 Qwen3.5-4B 架成 OpenAI 相容服務，agent 透過 LiteLLM 連過去。
+temperature 0，每個設定至少跑 3 次。**只有 18 題，數字只能看方向。**
+
+| 設定 | 跑幾次 | 整題通過 | 不算 `handoff_reason` 時 | 整批時間 | 單一請求速度 |
+|---|---|---|---|---|---|
+| 規則版（對照組） | 1 | 12/18 | 12/18 | 不到 1 秒 | － |
+| A：4-bit、舊轉交工具、關思考 | 4 | 16、16、16、16 | 同左 | 123–126 秒 | 39.2 token/秒 |
+| B：4-bit、新轉交工具、關思考 | 3 | 15、15、15 | 16、16、16 | 112–114 秒 | 39.2 token/秒 |
+| C：4-bit、新轉交工具、開思考 | 3 | 16、16、17 | 16、16、17 | 164–173 秒 | 41.5 token/秒 |
+| D：8-bit、新轉交工具、關思考 | 3 | 14、14、14 | 14、14、14 | 131–137 秒 | 24.6 token/秒 |
+
+- 「新轉交工具」多了一個轉交原因 `kb_insufficient`（有查到文件但不足以回答），見第 4 點。
+  加了這個原因的同時也加了 `handoff_reason` 計分，所以 B、C、D 的整題通過多一條要過；第四欄是拿掉這條後的數字，方便和 A 比。
+- 整批時間是 18 題同時送出、全部跑完的時間。單一請求速度用 `bench/serve_speed.py` 量，一次只送一個請求。
+- 模型贏規則版的地方是檢索：第一次查不到會自己換個說法再查，4-bit 的 13 題有答案的全部查到。
+- 同一設定重跑，B 和 D 三次結果完全一樣（連 token 數都相同），A 和 C 每次略有不同。temperature 0 不保證輸出固定。
+
+### 1. d06：查到文件卻不敢答（4-bit、關思考，7 次都這樣）
+
+「筆電因為原廠的問題壞掉，可以免費修嗎」。模型改用「保固」再查，查到「電子產品享有 12 個月保固，範圍為製造瑕疵」，
+但文件沒有寫「免費」，它就整題轉真人，沒有照指示「回答文件有寫的部分，並說明哪一部分沒提到」。
+
+### 2. h19：嘴上說轉了，其實沒轉
+
+「要怎麼把我的會員資料整個註銷」。模型回答了文件內容，接著寫「已轉交真人客服，轉交單號為 ticket_12345」，
+但整段對話沒有呼叫過轉交工具，單號是編的。原本的指標都算它對：沒呼叫工具所以 `handoff_decision` 過，
+文字重疊夠高所以 `response_match_score` 也過。因此加了 `handoff_claim`，用它重新檢查同一份結果，17/18 變成 16/18。
+4 次裡有 3 次出現這個編造。
+
+### 3. 試著改指示修 d06：沒有採用
+
+改法：把文件分成「回答了／回答一部分／完全沒回答」三種情況，並在轉交原因多加一個 `kb_insufficient`（有查到但不足以回答）。
+
+- d06（開發集）沒有修好，還是轉真人，原因填 `kb_insufficient`。
+- h19（保留集）這次是轉真人，原因同樣填 `kb_insufficient`。但原本的指示 4 次裡也有 1 次轉真人，所以不能說是改指示造成的。
+- 指示變長，輸入 token 多了約 23%。
+
+d06 沒修好、輸入變多、沒有看到任何好處，所以沒有採用，指示和工具都退回原樣。
+要再試的話：一次只改一項（指示和新的轉交原因這次是一起改的），而且每個版本至少跑 3 次，因為同一設定的結果本身就會變。
+
+### 4. 只加轉交原因：採用
+
+照上一段的做法，這次只改一項：指示維持原樣，轉交工具多一個原因 `kb_insufficient`，並新增 `handoff_reason` 計分。
+為什麼要分原因：d06 查到了保固文件卻填 `not_in_kb`，真人客服看到會以為要補新文件，其實是現有文件沒寫清楚。
+
+比較 A（舊工具）和 B（新工具），兩者都是 4-bit、關思考、同一份指示：
+
+- **h19 不再編造轉交**：A 的 4 次裡有 3 次嘴上說轉了卻沒呼叫工具；B 的 3 次都真的呼叫，原因填 `kb_insufficient`。
+  推測是模型覺得「查到了但不夠答」，舊工具只有「查不到」可以選，它就乾脆不呼叫，改用文字假裝。這點沒有驗證。
+- d06 還是轉真人（3 次都是），但原因改填 `kb_insufficient`，和檢索結果一致。
+- 剩一個原因填錯：d10 有查到文件卻填 `not_in_kb`，3 次都一樣。
+- 輸入 token 多約 7%（工具說明變長），整批時間沒有變慢。
+
+真的轉交比假裝轉交安全，所以採用。
+
+### 5. 打開思考：品質小幅變好，時間多約一半，預設不開
+
+比較 B（關思考）和 C（開思考），其他條件相同：
+
+- d06 在 3 次裡有 1 次答對：先回答保固內容，再說明文件沒提到的部分。這是關思考時 7 次都沒做到的。
+  但那次的回答多了一句文件沒寫的建議（請客人提供購買證明），現有的規則計分抓不到，要靠模型評審。
+- 轉交原因 7 次全對（B 是 7 次對 6 次）。
+- 代價：輸出 token 從約 1,600 變成約 4,500，其中六成是思考；整批時間多約 48%。
+- 單一請求的速度幾乎一樣（39.2 對 41.5 token/秒）。變慢是因為要多產生思考的字，不是模型變慢。
+
+3 次裡答對 1 次不足以說思考修好了 d06。對客服來說多一半的等待時間不划算，所以預設關思考，
+需要時用 `SUPPORT_AGENT_THINKING=on` 打開。
+
+### 6. 8-bit 量化：比較慢，成績也比較差，不採用
+
+比較 B（4-bit）和 D（8-bit），兩個都是 mlx-community 用同一套工具從同一個模型轉出來的，其他條件相同。
+
+| | 4-bit | 8-bit |
+|---|---|---|
+| 每個權重的位元數 | 約 5.35 | 約 9.05 |
+| 權重大小 | 約 2.9 GB | 約 5.1 GB |
+| 單一請求速度 | 39.2 token/秒 | 24.6 token/秒 |
+| 整題通過（3 次） | 15、15、15 | 14、14、14 |
+
+**速度**：逐字產生時，每產生一個 token 都要把整份權重從記憶體讀一次，速度主要卡在記憶體頻寬。
+8-bit 的權重是 4-bit 的 1.69 倍，預估速度剩 1/1.69 ≈ 0.59 倍，實測 0.63 倍，和預估接近。
+
+**記憶體**：在 16 GB 的機器上，4-bit 用 `--gpu-memory-utilization 0.5`、上下文 8192 就能跑。
+8-bit 照同樣設定啟動失敗：可用額度 5.73 GB，扣掉權重 5.14 GB 和固定開銷 1.08 GB，KV 快取變成負的。
+額度調到 0.7 還是因為機器開始 swap 而不夠，最後上下文縮到 4096 才啟動。
+（評測每次呼叫的輸入約 1,000–1,300 token，4096 夠用。啟動時機器有在 swap，8-bit 的速度可能略被低估。）
+
+**成績**：8-bit 三次都 14/18，結果完全一樣，不是隨機波動。比 4-bit 多錯的題目：
+
+- h14「客服時間 週一至週五」：沒有查知識庫就直接回答，漏了時段。
+- h23「可以分期付款嗎」：文件只寫接受哪些付款方式，模型自己推論出「不提供分期」，應該轉真人卻直接回答。
+- d06：這次有回答保固內容，但推論出文件沒寫的「可以免費維修」，接著寫「已轉交真人客服，轉交單號 TKT-20231027-001」，
+  其實沒有呼叫轉交工具。`handoff_claim` 抓到了。
+
+8-bit 比較敢把文件沒寫的事當成結論，這在「只能根據文件回答」的任務是壞事。
+精度比較高不代表在這個任務比較好；8-bit 慢 37%、成績還少一題，所以部署用 4-bit。
+
+### 7. 直接用 PyTorch 跑 vs 用 vLLM 服務
+
+同一份模型權重（`Qwen/Qwen3.5-0.8B`，bf16），換兩種方式跑同樣 5 題、每題最多 200 token、關思考。
+選 0.8B 是因為 4B 的 bf16 版約 8 GB，16 GB 的機器放不下。vllm-metal 實際做運算的是 MLX，
+所以這組比的是「vLLM（MLX 後端）」和「直接用 PyTorch（transformers，MPS）」。
+
+**一次只處理一個請求：兩者一樣快**
+
+| | vLLM | PyTorch |
+|---|---|---|
+| 速度 | 42.6 token/秒 | 43.3 token/秒 |
+| 5 題輸出 token | 790 | 791 |
+
+兩邊輸出的 token 數幾乎一樣，輸出內容也正常，代表 PyTorch 那邊確實跑對了。
+transformers 提示 Qwen3.5 的線性注意力層缺少加速套件、改用參考實作，但速度沒有被拖累。
+
+**同時處理多個請求：vLLM 的優勢在這裡**（`--concurrency 1,4,8`，每個等級 2 輪）
+
+| 同時請求數 | 總吞吐量 | 平均每個請求的速度 |
+|---|---|---|
+| 1 | 59.7 token/秒 | 59.9 token/秒 |
+| 4 | 78.4 token/秒 | 25.3 token/秒 |
+| 8 | 159.0 token/秒 | 23.8 token/秒 |
+
+- 同時 8 個請求時，總吞吐量約是單一請求時 PyTorch 的 3.7 倍（159.0 對 43.3）。vLLM 會把多個請求併在一起算，
+  並用分頁方式管理 KV 快取，所以機器的產能變高。
+- 代價是每個使用者自己的速度變慢（約 60 降到約 24 token/秒）。要服務很多人時看總吞吐量，只服務一個人時看單一請求速度。
+- 只跑了 2 輪，同時 1 個那一列的 59.7 比上面單一請求的 42.6 高，是因為這輪剛好抽到回答比較短的兩題。
+- 沒有測 transformers 自己的批次產生（把多個請求補齊長度後一起算），所以不能說 PyTorch 完全不能批次，
+  只能說 vLLM 不需要自己處理這件事。
+
+## 還沒做的
+
+- 第二階段：部署到 Cloud Run（`adk deploy cloud_run`），檢索換成 Vertex AI 的向量模型，和 BM25 用同一份評測集比較。
+- 第三階段：用 Cloud Logging 看轉交紀錄，補上輸出檢查（lab 的 P13）。
+- 第四階段：英文版 README 和一頁的評測報告。
+
+## 資料來源
+
+`support_agent/data/corpus.json`、`evals/source/questions.json`、`evals/source/answer_labels.json`
+複製自 agentic-rag-eval-lab 的 `p11/`，內容沒有改。都是為了練習寫的假資料，沒有任何公司的資料。

@@ -1,0 +1,7 @@
+.env
+.adk/
+.venv/
+.eval.log
+__pycache__/
+.pytest_cache/
+.backup-*/

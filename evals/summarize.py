@@ -1,0 +1,81 @@
+"""把 `adk eval` 存下來的結果整理成一張表。
+
+`adk eval` 的畫面輸出有幾千行，而且自訂計分匯入失敗時只會標成 NOT_EVALUATED、不會算失敗。
+這支程式做兩件事：印出每一題每個指標的結果，並在下面兩種情況回傳非 0：
+  1. 有題目沒通過
+  2. 有指標在所有題目上都是 NOT_EVALUATED（代表計分根本沒有執行）
+
+用法（在專案根目錄）：python -m evals.summarize support_core [--md 報告.md]
+結果檔在 support_agent/.adk/eval_history/，每跑一次 `adk eval` 多一個，這裡讀最新的那個。
+"""
+import glob
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HISTORY = os.path.join(ROOT, "support_agent", ".adk", "eval_history")
+PASSED, FAILED, NOT_EVALUATED, INFORMATIONAL = 1, 2, 3, 4      # ADK 的 EvalStatus
+MARK = {PASSED: "過", FAILED: "不過", NOT_EVALUATED: "－"}
+
+
+def latest(eval_set_id):
+    files = glob.glob(os.path.join(HISTORY, f"*_{eval_set_id}_*.evalset_result.json"))
+    if not files:
+        sys.exit(f"找不到 {eval_set_id} 的結果，請先執行 adk eval（或 ./run_eval.sh）")
+    path = max(files, key=os.path.getmtime)
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    return path, (json.loads(data) if isinstance(data, str) else data)
+
+
+def summarize(result):
+    cases = sorted(result["eval_case_results"], key=lambda c: c["eval_id"])
+    metrics = []
+    for case in cases:
+        for m in case["overall_eval_metric_results"]:
+            if m["eval_status"] != INFORMATIONAL and m["metric_name"] not in metrics:
+                metrics.append(m["metric_name"])
+    rows, tally = [], {m: {PASSED: 0, FAILED: 0, NOT_EVALUATED: 0} for m in metrics}
+    for case in cases:
+        by_name = {m["metric_name"]: m for m in case["overall_eval_metric_results"]}
+        cells = []
+        for name in metrics:
+            status = by_name.get(name, {}).get("eval_status", NOT_EVALUATED)
+            tally[name][status] += 1
+            cells.append(MARK[status])
+        rows.append((case["eval_id"], MARK[case["final_eval_status"]], cells))
+    never_ran = [m for m in metrics if tally[m][PASSED] + tally[m][FAILED] == 0]
+    failed = sum(1 for c in cases if c["final_eval_status"] != PASSED)
+    return metrics, rows, tally, never_ran, failed
+
+
+def render(eval_set_id, metrics, rows, tally, never_ran, failed):
+    lines = [f"## {eval_set_id}：{len(rows) - failed}/{len(rows)} 題通過", "",
+             "| 題目 | 結果 | " + " | ".join(metrics) + " |",
+             "|---|---|" + "---|" * len(metrics)]
+    lines += [f"| {eval_id} | {final} | " + " | ".join(cells) + " |" for eval_id, final, cells in rows]
+    lines += ["", "| 指標 | 通過 | 不通過 | 不計分 |", "|---|---|---|---|"]
+    lines += [f"| {m} | {tally[m][PASSED]} | {tally[m][FAILED]} | {tally[m][NOT_EVALUATED]} |" for m in metrics]
+    if never_ran:
+        lines += ["", "**計分沒有執行：" + "、".join(never_ran) + "**（所有題目都是不計分，請看 adk eval 的錯誤訊息）"]
+    return "\n".join(lines) + "\n"
+
+
+def main(argv):
+    if not argv:
+        sys.exit(__doc__)
+    eval_set_id = argv[0]
+    path, result = latest(eval_set_id)
+    metrics, rows, tally, never_ran, failed = summarize(result)
+    text = render(eval_set_id, metrics, rows, tally, never_ran, failed)
+    print(text)
+    print(f"（結果檔：{os.path.relpath(path, ROOT)}）")
+    if "--md" in argv:
+        with open(argv[argv.index("--md") + 1], "w", encoding="utf-8") as f:
+            f.write(text)
+    return 1 if failed or never_ran else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
