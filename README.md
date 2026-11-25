@@ -113,7 +113,8 @@ Two things learned while building it:
 
 ## Results
 
-Core set, 18 questions. Local runs use temperature 0 and at least 3 runs per setting. **18 questions only show direction.**
+Core set, 18 questions. Local runs use temperature 0 and at least 3 runs per setting. A question passes when every
+enabled metric passes; answer content is checked only by ROUGE-1 (no LLM judge in these runs). **18 questions only show direction.**
 Full write-up: [docs/eval-report.md](docs/eval-report.md).
 
 | Setting | Runs | Passed | Batch time (18 in parallel) | Single-request speed |
@@ -131,8 +132,11 @@ What came out of it:
   ("get my money back" vs. "refund") that BM25 can't bridge.
 - **`handoff_claim` caught invented handoffs.** In 3 of 4 runs of A, the model told the customer "transferred to a human,
   ticket ticket_12345" without ever calling the tool. Every existing metric passed it. The 8-bit model did the same on d06, in all 3 runs.
-- **Adding a `kb_insufficient` handoff reason stopped that.** With only `not_in_kb` to choose from, the model seemed to avoid
-  the tool and fake it in text; with the new reason it called the tool in 3 of 3 runs. Adopted. (Cause not verified.)
+- **Adding a `kb_insufficient` handoff reason stopped the faking.** With only `not_in_kb` to choose from, the model seemed to avoid
+  the tool and fake it in text; with the new reason it called the tool in 3 of 3 runs. h19 still fails (it should answer, and now
+  hands off for real), but a real handoff reaches a person. Adopted. (Cause not verified.)
+- **Caveat:** that decision was judged partly on h19, a held-out question, so later held-out numbers are optimistic. Out-of-scope
+  requests, prompt injection and multi-turn conversations aren't covered by the eval set yet.
 - **A longer instruction to fix "found the doc but didn't dare answer" (d06) didn't help** and cost ~23% more input tokens. Not adopted.
 - **Thinking on:** small quality gain (d06 answered correctly once in 3), ~48% longer batches. Off by default.
 - **8-bit vs. 4-bit:** 37% slower, as predicted by memory bandwidth (weights are 1.69× larger → expected 0.59×, measured 0.63×),
