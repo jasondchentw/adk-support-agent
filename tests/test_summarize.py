@@ -45,3 +45,12 @@ def test_error_counts_even_if_other_cases_scored():
         {"eval_id": "b", "final_eval_status": 1, "overall_eval_metric_results": [{"metric_name": "m", "eval_status": 3}]}]}
     *_, never_ran, _, _ = S.summarize(result, "Metric evaluation failed for metric `m` for eval case id 'b'")
     assert never_ran == ["m"]
+
+
+def test_cases_that_crashed_are_marked_and_all_crashed_is_detected():
+    crashed = {"eval_id": "a", "final_eval_status": 2, "overall_eval_metric_results": []}
+    ok = {"eval_id": "b", "final_eval_status": 1, "overall_eval_metric_results": [{"metric_name": "m", "eval_status": 1}]}
+    assert S.all_crashed({"eval_case_results": [crashed]})
+    assert not S.all_crashed({"eval_case_results": [crashed, ok]})
+    _, rows, *_ = S.summarize({"eval_case_results": [crashed, ok]})
+    assert rows[0][1] == "執行失敗" and rows[1][1] == "過"

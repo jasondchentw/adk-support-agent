@@ -22,14 +22,25 @@ case "${1:-core}" in
   *) echo "用法：./run_eval.sh [core|judge|partial|partial-local|fresh|guardrail]"; exit 2 ;;
 esac
 
+if ! command -v adk >/dev/null; then
+  echo "找不到 adk：先啟用虛擬環境（source .venv/bin/activate）"; exit 2
+fi
+
 START=$SECONDS
 adk eval support_agent "evals/${SET}.evalset.json" --config_file_path "$CONFIG" > .eval.log 2>&1
 ADK_EXIT=$?                  # 有題目沒通過時 adk eval 也會回傳 1，所以不在這裡停
 ELAPSED=$((SECONDS - START))
+if ! grep -q "Eval Run Summary" .eval.log; then
+  # adk eval 根本沒跑完（模型服務沒開、設定錯誤…）：不要產生空的報告，直接把原因印出來
+  echo "adk eval 沒有跑完，最後幾行 log："; tail -15 .eval.log; exit 2
+fi
 REPORT=""
 if [ -n "${EVAL_LABEL:-}" ]; then mkdir -p reports; REPORT="reports/${EVAL_LABEL}.md"; fi
 python -m evals.summarize "$SET" ${REPORT:+--md "$REPORT"}
 SUMMARY_EXIT=$?
+if [ "$SUMMARY_EXIT" -eq 3 ]; then
+  grep -m3 -E "Cannot connect|Connection refused|Error:" .eval.log; exit 3
+fi
 echo
 if [ -n "$REPORT" ]; then
   { echo; python -m evals.timing "$SET" "$ELAPSED"; } | tee -a "$REPORT"
