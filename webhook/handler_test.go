@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -133,8 +134,8 @@ func TestDuplicateEventReturnsSameResultWithoutAskingAgainEvenWhenConcurrent(t *
 	}
 }
 
-func TestFailedEventIsNotRememberedSoRetryWorks(t *testing.T) {
-	agent := &fakeAgent{err: errors.New("connection refused")}
+func TestNotProcessedFailureIsForgottenSoRetryWorks(t *testing.T) {
+	agent := &fakeAgent{err: fmt.Errorf("%w：connection refused", errNotProcessed)}
 	h := newTestServer(agent)
 	if rec, _ := send(t, h, signedRequest(t, answerEvent)); rec.Code != http.StatusBadGateway {
 		t.Fatalf("got %d", rec.Code)
@@ -143,13 +144,66 @@ func TestFailedEventIsNotRememberedSoRetryWorks(t *testing.T) {
 	if rec, out := send(t, h, signedRequest(t, answerEvent)); rec.Code != http.StatusOK || out["answer"] != "每分鐘 60 次。" {
 		t.Fatalf("重送應該重新處理：%d %v", rec.Code, out)
 	}
+	if agent.calls.Load() != 2 {
+		t.Fatalf("agent 應該被問兩次，實際 %d", agent.calls.Load())
+	}
 }
 
-func TestAgentTimeout(t *testing.T) {
-	agent := &fakeAgent{delay: 5 * time.Second}
-	rec, _ := send(t, newTestServer(agent), signedRequest(t, answerEvent))
-	if rec.Code != http.StatusGatewayTimeout {
-		t.Fatalf("got %d", rec.Code)
+// agent 可能已經開了轉交單（逾時、500），重送不能再問一次
+func TestUnknownOutcomeIsRememberedAndNotAskedAgain(t *testing.T) {
+	for name, c := range map[string]struct {
+		agent *fakeAgent
+		want  int
+	}{
+		"agent 回 500": {&fakeAgent{err: errors.New("agent 回應 HTTP 500")}, http.StatusBadGateway},
+		"agent 逾時":    {&fakeAgent{delay: 5 * time.Second}, http.StatusGatewayTimeout},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newTestServer(c.agent)
+			rec, out := send(t, h, signedRequest(t, answerEvent))
+			if rec.Code != c.want || out["outcome"] != "unknown" {
+				t.Fatalf("got %d %v", rec.Code, out)
+			}
+			rec, out = send(t, h, signedRequest(t, answerEvent))
+			if rec.Code != c.want || out["outcome"] != "unknown" || rec.Header().Get("X-Duplicate") != "true" {
+				t.Fatalf("重送應該拿到同一個結果不明：%d %v", rec.Code, out)
+			}
+			if c.agent.calls.Load() != 1 {
+				t.Fatalf("agent 只能被問一次，實際 %d", c.agent.calls.Load())
+			}
+		})
+	}
+}
+
+// 審查時重現的問題：CRM 等 1 秒就斷線重送，agent 要更久。以前三次都 504、agent 被問三次。
+func TestClientGivesUpButAgentFinishesAndRetryGetsTheAnswer(t *testing.T) {
+	agent := &fakeAgent{delay: 1500 * time.Millisecond,
+		reply: Reply{Answer: "已轉交真人客服，單號 H-0001。", HandedOff: true, TicketID: "H-0001"}}
+	h := newTestServer(agent)
+	var last *httptest.ResponseRecorder
+	for i := 0; i < 3; i++ {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		last = httptest.NewRecorder()
+		h.ServeHTTP(last, signedRequest(t, answerEvent).WithContext(ctx))
+		cancel()
+	}
+	if agent.calls.Load() != 1 {
+		t.Fatalf("agent 只能被問一次，實際 %d", agent.calls.Load())
+	}
+	var out map[string]any
+	json.Unmarshal(last.Body.Bytes(), &out)
+	if last.Code != http.StatusOK || out["ticket_id"] != "H-0001" || last.Header().Get("X-Duplicate") != "true" {
+		t.Fatalf("重送應該拿到 agent 的答案：%d %s", last.Code, last.Body)
+	}
+}
+
+func TestSameEventIDWithDifferentContentIsRejected(t *testing.T) {
+	agent := &fakeAgent{reply: Reply{Answer: "每分鐘 60 次。"}}
+	h := newTestServer(agent)
+	send(t, h, signedRequest(t, answerEvent))
+	other := `{"event_id":"evt-1","customer_id":"c-42","message":"你們有賣禮物卡嗎"}`
+	if rec, _ := send(t, h, signedRequest(t, other)); rec.Code != http.StatusConflict || agent.calls.Load() != 1 {
+		t.Fatalf("got %d, agent calls %d", rec.Code, agent.calls.Load())
 	}
 }
 

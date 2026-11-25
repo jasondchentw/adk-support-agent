@@ -24,7 +24,14 @@ type AgentClient struct {
 	Backoff    time.Duration
 
 	mu       sync.Mutex
-	sessions map[string]string // customer_id → session id
+	sessions map[string]*sessionSlot // customer_id → session
+}
+
+// sessionSlot 讓同一個客人同時進來的訊息共用同一次「開 session」，不會開出兩個、把對話拆開。
+type sessionSlot struct {
+	ready chan struct{}
+	id    string
+	err   error
 }
 
 // Reply 是從 agent 的事件整理出來的結果。
@@ -36,6 +43,10 @@ type Reply struct {
 }
 
 var errSessionGone = errors.New("agent 找不到這個 session")
+
+// errNotProcessed 標記「確定沒有送進 agent 處理」的錯誤：沒開出 session、連不上、被擋在門口（429/503）。
+// 只有這種錯誤可以讓上游重送；其他錯誤（逾時、500、讀回應失敗）agent 可能已經開了轉交單，結果不明。
+var errNotProcessed = errors.New("請求沒有送進 agent")
 
 type statusError struct {
 	Status int
@@ -50,53 +61,80 @@ func NewAgentClient(baseURL, app, token string, timeout time.Duration) *AgentCli
 	return &AgentClient{
 		BaseURL: strings.TrimRight(baseURL, "/"), App: app, Token: token,
 		HTTP: &http.Client{Timeout: timeout}, MaxRetries: 3, Backoff: 300 * time.Millisecond,
-		sessions: map[string]string{},
+		sessions: map[string]*sessionSlot{},
 	}
 }
 
 // Ask 把客人的訊息交給 agent。agent 重啟會清掉對話（session 存在記憶體），
-// 碰到 session 不存在時開一個新的再問一次。
+// 碰到 session 不存在時開一個新的再問一次（404 代表這次沒有被處理，重問是安全的）。
 func (c *AgentClient) Ask(ctx context.Context, customerID, message string) (Reply, error) {
 	for attempt := 0; attempt < 2; attempt++ {
 		sessionID, err := c.session(ctx, customerID)
 		if err != nil {
-			return Reply{}, err
+			return Reply{}, fmt.Errorf("%w：%w", errNotProcessed, err)
 		}
 		reply, err := c.run(ctx, customerID, sessionID, message)
 		if errors.Is(err, errSessionGone) {
-			c.forget(customerID)
+			c.forget(customerID, sessionID)
 			continue
 		}
 		return reply, err
 	}
-	return Reply{}, errSessionGone
+	return Reply{}, fmt.Errorf("%w：%w", errNotProcessed, errSessionGone)
 }
 
 func (c *AgentClient) session(ctx context.Context, customerID string) (string, error) {
-	c.mu.Lock()
-	id, ok := c.sessions[customerID]
-	c.mu.Unlock()
-	if ok {
-		return id, nil
+	for {
+		c.mu.Lock()
+		slot, ok := c.sessions[customerID]
+		if !ok {
+			slot = &sessionSlot{ready: make(chan struct{})}
+			c.sessions[customerID] = slot
+			c.mu.Unlock()
+			c.create(ctx, customerID, slot)
+			return slot.id, slot.err
+		}
+		c.mu.Unlock()
+		select { // 別的請求正在幫這個客人開 session，等它
+		case <-slot.ready:
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+		if slot.err == nil {
+			return slot.id, nil
+		}
+		// 那次開失敗、slot 已經移除，換自己開一次
 	}
+}
+
+func (c *AgentClient) create(ctx context.Context, customerID string, slot *sessionSlot) {
+	defer close(slot.ready)
 	var created struct {
 		ID string `json:"id"`
 	}
 	path := fmt.Sprintf("/apps/%s/users/%s/sessions", c.App, customerID)
 	// 建 session 沒有副作用，失敗可以放心重試
-	if err := c.retry(ctx, func() error { return c.post(ctx, path, map[string]any{}, &created) }, isRetryable); err != nil {
-		return "", fmt.Errorf("建立 session 失敗：%w", err)
+	err := c.retry(ctx, func() error { return c.post(ctx, path, map[string]any{}, &created) }, isRetryable)
+	if err == nil && created.ID == "" {
+		err = errors.New("agent 沒有回 session id")
 	}
 	c.mu.Lock()
-	c.sessions[customerID] = created.ID
-	c.mu.Unlock()
-	return created.ID, nil
+	defer c.mu.Unlock()
+	if err != nil {
+		slot.err = fmt.Errorf("建立 session 失敗：%w", err)
+		delete(c.sessions, customerID)
+		return
+	}
+	slot.id = created.ID
 }
 
-func (c *AgentClient) forget(customerID string) {
+// forget 只移除還是這個 id 的 session，不會誤刪別的請求剛開好的新 session。
+func (c *AgentClient) forget(customerID, sessionID string) {
 	c.mu.Lock()
-	delete(c.sessions, customerID)
-	c.mu.Unlock()
+	defer c.mu.Unlock()
+	if slot, ok := c.sessions[customerID]; ok && slot.id == sessionID {
+		delete(c.sessions, customerID)
+	}
 }
 
 type event struct {
@@ -122,12 +160,15 @@ func (c *AgentClient) run(ctx context.Context, customerID, sessionID, message st
 	}
 	var events []event
 	// /run 不是冪等的：agent 可能已經呼叫了轉交工具，重送會再開一張單。
-	// 所以只在確定請求沒被處理時重試（連不上、閘道回 502/503/429），逾時不重試。
+	// 所以只在確定請求沒被處理時重試（連不上、429、503），逾時和 500 不重試。
 	err := c.retry(ctx, func() error { return c.post(ctx, "/run", body, &events) }, isSafeToResend)
 	if err != nil {
 		var se *statusError
 		if errors.As(err, &se) && se.Status == http.StatusNotFound && strings.Contains(strings.ToLower(se.Body), "session") {
 			return Reply{}, errSessionGone
+		}
+		if isSafeToResend(err) {
+			return Reply{}, fmt.Errorf("%w：%w", errNotProcessed, err)
 		}
 		return Reply{}, err
 	}
@@ -204,11 +245,12 @@ func (c *AgentClient) retry(ctx context.Context, call func() error, retryable fu
 }
 
 // isSafeToResend：請求確定沒有送進 agent 處理。
+// 429、503 是服務在門口拒收（Cloud Run 沒有空的執行個體時也回這兩個）。
+// 502 不算：經過代理時，它也可能代表 agent 處理到一半連線斷了。
 func isSafeToResend(err error) bool {
 	var se *statusError
 	if errors.As(err, &se) {
-		return se.Status == http.StatusBadGateway || se.Status == http.StatusServiceUnavailable ||
-			se.Status == http.StatusTooManyRequests
+		return se.Status == http.StatusServiceUnavailable || se.Status == http.StatusTooManyRequests
 	}
 	var opErr *net.OpError
 	return errors.As(err, &opErr) && opErr.Op == "dial" // 連線都沒建立起來

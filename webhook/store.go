@@ -16,6 +16,7 @@ type dedupe struct {
 }
 
 type dedupeEntry struct {
+	hash    [32]byte // 請求內容的雜湊，同一個 event_id 換了內容要擋下來
 	done    chan struct{}
 	result  []byte
 	status  int
@@ -28,7 +29,7 @@ func newDedupe(ttl time.Duration) *dedupe {
 
 // begin 回傳 (entry, true) 代表呼叫者是第一個，要負責處理並呼叫 finish 或 abort；
 // 回傳 (entry, false) 代表已經有人處理過或正在處理，等 entry.done 關閉後讀結果。
-func (d *dedupe) begin(id string) (*dedupeEntry, bool) {
+func (d *dedupe) begin(id string, hash [32]byte) (*dedupeEntry, bool) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	now := d.now()
@@ -40,11 +41,12 @@ func (d *dedupe) begin(id string) (*dedupeEntry, bool) {
 	if e, ok := d.entries[id]; ok {
 		return e, false
 	}
-	e := &dedupeEntry{done: make(chan struct{})}
+	e := &dedupeEntry{hash: hash, done: make(chan struct{})}
 	d.entries[id] = e
 	return e, true
 }
 
+// finish 記住結果（成功，或結果不明的失敗），期限內的重送都拿這一份，不再問 agent。
 func (d *dedupe) finish(id string, e *dedupeEntry, status int, result []byte) {
 	d.mu.Lock()
 	e.status, e.result, e.expires = status, result, d.now().Add(d.ttl)
@@ -52,7 +54,7 @@ func (d *dedupe) finish(id string, e *dedupeEntry, status int, result []byte) {
 	close(e.done)
 }
 
-// abort：處理失敗時不記住，讓 CRM 之後重送還能再試。等待中的請求會拿到 status 0，自己回錯誤。
+// abort：確定沒送進 agent 的失敗不記住，讓 CRM 之後重送還能再試。等待中的請求會拿到 status 0，自己回錯誤。
 func (d *dedupe) abort(id string, e *dedupeEntry) {
 	d.mu.Lock()
 	delete(d.entries, id)

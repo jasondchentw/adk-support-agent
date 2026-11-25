@@ -3,10 +3,12 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -15,6 +17,8 @@ import (
 // fakeADK 模擬 ADK api_server 的兩個端點。
 type fakeADK struct {
 	sessionsCreated atomic.Int32
+	sessionDelay    time.Duration
+	sessionStatus   int // 不是 0 就讓開 session 一直失敗
 	runs            atomic.Int32
 	runStatus       []int // 依序回的 HTTP 狀態，用完之後都回 200
 	lostSessions    map[string]bool
@@ -27,6 +31,11 @@ func (f *fakeADK) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case strings.HasSuffix(r.URL.Path, "/sessions"):
+		time.Sleep(f.sessionDelay)
+		if f.sessionStatus != 0 {
+			http.Error(w, "boom", f.sessionStatus)
+			return
+		}
 		n := f.sessionsCreated.Add(1)
 		json.NewEncoder(w).Encode(map[string]string{"id": fmt.Sprintf("s%d", n)})
 	case r.URL.Path == "/run":
@@ -105,28 +114,56 @@ func TestLostSessionIsRecreated(t *testing.T) {
 }
 
 func TestRunRetriesOnlyWhenTheRequestSurelyWasNotProcessed(t *testing.T) {
-	t.Run("503 會重送", func(t *testing.T) {
-		adk := &fakeADK{runStatus: []int{503, 503}}
-		srv := httptest.NewServer(adk)
-		defer srv.Close()
-		if _, err := newTestClient(srv.URL).Ask(context.Background(), "c", "hi"); err != nil || adk.runs.Load() != 3 {
-			t.Fatalf("err %v, runs %d", err, adk.runs.Load())
-		}
-	})
-	t.Run("500 不重送（agent 可能已經轉交了）", func(t *testing.T) {
-		adk := &fakeADK{runStatus: []int{500}}
-		srv := httptest.NewServer(adk)
-		defer srv.Close()
-		if _, err := newTestClient(srv.URL).Ask(context.Background(), "c", "hi"); err == nil || adk.runs.Load() != 1 {
-			t.Fatalf("err %v, runs %d", err, adk.runs.Load())
-		}
-	})
-	t.Run("連不上時重試後放棄", func(t *testing.T) {
+	cases := []struct {
+		name           string
+		adk            *fakeADK
+		wantRuns       int32
+		wantErr        bool
+		wantResendable bool
+	}{
+		{"503 會重送", &fakeADK{runStatus: []int{503, 503}}, 3, false, false},
+		{"429 一直來：放棄，可以讓 CRM 重送", &fakeADK{runStatus: []int{429, 429, 429}}, 3, true, true},
+		{"500 不重送（agent 可能已經轉交了）", &fakeADK{runStatus: []int{500}}, 1, true, false},
+		{"502 不重送（代理後面可能處理到一半）", &fakeADK{runStatus: []int{502}}, 1, true, false},
+		{"開不了 session：沒送進 agent", &fakeADK{sessionStatus: 500}, 0, true, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			srv := httptest.NewServer(c.adk)
+			defer srv.Close()
+			_, err := newTestClient(srv.URL).Ask(context.Background(), "c", "hi")
+			if (err != nil) != c.wantErr || c.adk.runs.Load() != c.wantRuns || errors.Is(err, errNotProcessed) != c.wantResendable {
+				t.Fatalf("err %v, runs %d, resendable %v", err, c.adk.runs.Load(), errors.Is(err, errNotProcessed))
+			}
+		})
+	}
+	t.Run("連不上：重試後放棄，可以讓 CRM 重送", func(t *testing.T) {
 		srv := httptest.NewServer(&fakeADK{})
 		url := srv.URL
 		srv.Close()
-		if _, err := newTestClient(url).Ask(context.Background(), "c", "hi"); err == nil {
-			t.Fatal("應該失敗")
+		if _, err := newTestClient(url).Ask(context.Background(), "c", "hi"); !errors.Is(err, errNotProcessed) {
+			t.Fatalf("got %v", err)
 		}
 	})
+}
+
+func TestSameCustomerConcurrentMessagesShareOneSession(t *testing.T) {
+	adk := &fakeADK{sessionDelay: 100 * time.Millisecond}
+	srv := httptest.NewServer(adk)
+	defer srv.Close()
+	c := newTestClient(srv.URL)
+	var wg sync.WaitGroup
+	for i := 0; i < 5; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := c.Ask(context.Background(), "same", "hi"); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
+	wg.Wait()
+	if adk.sessionsCreated.Load() != 1 {
+		t.Fatalf("同一個客人應該只有一個 session，實際 %d", adk.sessionsCreated.Load())
+	}
 }

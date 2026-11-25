@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"io"
@@ -90,34 +91,49 @@ func (s *Server) handleTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	entry, first := s.seen.begin(ev.EventID)
+	entry, first := s.seen.begin(ev.EventID, sha256.Sum256(body))
 	if !first {
+		if entry.hash != sha256.Sum256(body) {
+			writeError(w, http.StatusConflict, "這個 event_id 已經用在另一則內容")
+			return
+		}
 		select {
 		case <-entry.done:
 		case <-r.Context().Done():
 			return
 		}
-		if entry.status == 0 { // 第一次處理失敗了，請 CRM 晚點重送
+		if entry.status == 0 { // 第一次確定沒送進 agent，請 CRM 晚點重送
 			writeError(w, http.StatusServiceUnavailable, "同一個事件剛處理失敗，請稍後重送")
 			return
 		}
 		w.Header().Set("X-Duplicate", "true")
 		writeJSON(w, entry.status, entry.result)
-		s.Log.Info("重複事件，回上次的結果", "event_id", ev.EventID)
+		s.Log.Info("重複事件，回上次的結果", "event_id", ev.EventID, "status", entry.status)
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), s.AskTimeout)
+	// 不跟 CRM 這條連線綁在一起：CRM 等不及先斷線，agent 也要答完並記下結果，
+	// CRM 重送時才拿得到答案；否則每次都被中斷，而且中斷時可能已經開了轉交單。
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), s.AskTimeout)
 	defer cancel()
 	reply, err := s.Agent.Ask(ctx, ev.CustomerID, ev.Message)
 	if err != nil {
-		s.seen.abort(ev.EventID, entry)
-		s.Log.Error("呼叫 agent 失敗", "event_id", ev.EventID, "error", err.Error())
 		status := http.StatusBadGateway
 		if errors.Is(err, context.DeadlineExceeded) {
 			status = http.StatusGatewayTimeout
 		}
-		writeError(w, status, "agent 暫時無法處理")
+		if errors.Is(err, errNotProcessed) {
+			s.seen.abort(ev.EventID, entry)
+			s.Log.Error("agent 沒有處理到，可以重送", "event_id", ev.EventID, "error", err.Error())
+			writeError(w, status, "agent 暫時無法處理，請稍後重送")
+			return
+		}
+		// 結果不明：agent 可能已經回答或開了轉交單。記住這個結果，重送也不再問 agent，交給人確認。
+		data, _ := json.Marshal(map[string]string{"error": "agent 可能已經處理，但沒有拿到結果，請人工確認，不要自動重送", "outcome": "unknown"})
+		s.seen.finish(ev.EventID, entry, status, data)
+		s.Log.Error("agent 結果不明，需要人工確認", "event_id", ev.EventID, "customer_id", ev.CustomerID,
+			"needs_review", true, "error", err.Error())
+		writeJSON(w, status, data)
 		return
 	}
 
