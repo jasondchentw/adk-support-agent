@@ -69,7 +69,7 @@ def test_off_by_default_returns_documents_unchanged(monkeypatch):
 def test_documents_that_do_not_answer_are_dropped(verify_on):
     asked = verify_on({"退款須在購買後": "沒有"})
     out = search("退款 信用卡", "退款會退到原本的信用卡嗎")
-    assert out == {"found": True, "documents": [], "not_answering": ["refund"]}
+    assert out == {"found": True, "documents": [], "not_answering": ["refund"], "note": tools.NOTE_ALL_DROPPED}
     assert "退款會退到原本的信用卡嗎" in asked[0]          # 用客人的原始問題判斷，不是改寫過的查詢
 
 
@@ -124,3 +124,34 @@ def test_check_log_uses_the_same_question_hash_as_the_guard():
                                           ("無法判斷", None), ("無法確定", None), ("是否", None), ("有沒有", None)])
 def test_parse(text, verdict):
     assert answer_check.parse(text) is verdict
+
+
+def test_partly_dropped_says_to_use_only_the_kept_documents(verify_on):
+    verify_on({"退款須在購買後": "沒有", "我們接受 Visa": "有"})   # 查到付款和退款，只濾掉退款
+    out = search("退款 信用卡 付款", "可以刷卡付款嗎")
+    assert [d["doc_id"] for d in out["documents"]] == ["payment"]
+    assert out["not_answering"] == ["refund"] and out["note"] == tools.NOTE_SOME_DROPPED
+
+
+def test_no_note_when_nothing_is_dropped(verify_on):
+    verify_on({"退款須在購買後": "有"})
+    assert "note" not in search("退款 信用卡", "退款會退到原本的信用卡嗎")
+
+
+# 模型每次都會看到工具的宣告，不管有沒有開文件檢查。曾經在說明裡加一句「沒回答就轉真人」，
+# 關掉檢查時 g03 也開始假轉交（防護題組 6/6 次）。這裡把宣告固定下來：要改說明就得改這個測試，
+# 並且重跑關掉檢查的評測。
+SEARCH_KB_DECLARATION = {
+    "name": "search_kb",
+    "description": "查詢商店的客服知識庫。回答任何關於商店政策或服務的問題之前，都要先呼叫這個工具。\n\n"
+                   "Args:\n  query: 用繁體中文寫的查詢關鍵字，盡量使用客人問題裡的名詞（例如「退款 期限」）。\n\n"
+                   "Returns:\n  found 表示有沒有找到文件；documents 是最相關的幾份文件，每份有 doc_id、text 和 score。\n"
+                   "  文件只是「最接近」的結果，不一定回答得了客人的問題，要自己讀內容判斷。",
+    "parameters_json_schema": {"properties": {"query": {"title": "Query", "type": "string"}},
+                               "required": ["query"], "title": "search_kbParams", "type": "object"},
+}
+
+
+def test_search_kb_declaration_is_unchanged_by_the_answer_check():
+    from google.adk.tools import FunctionTool
+    assert FunctionTool(tools.search_kb)._get_declaration().model_dump(exclude_none=True) == SEARCH_KB_DECLARATION

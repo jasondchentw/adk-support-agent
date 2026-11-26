@@ -13,6 +13,9 @@ from . import answer_check, kb
 
 logger = logging.getLogger("support_agent")
 TOP_K = 3
+NOTE_ALL_DROPPED = ("查到的文件經過檢查，都沒有回答到客人問的那一點（列在 not_answering）。"
+                    "不要用它們回答，請轉交真人客服，原因填 kb_insufficient。")
+NOTE_SOME_DROPPED = "not_answering 裡的文件經過檢查，沒有回答到客人問的那一點，只用 documents 裡的文件回答。"
 
 
 async def search_kb(query: str, tool_context: ToolContext) -> dict:
@@ -24,9 +27,10 @@ async def search_kb(query: str, tool_context: ToolContext) -> dict:
     Returns:
       found 表示有沒有找到文件；documents 是最相關的幾份文件，每份有 doc_id、text 和 score。
       文件只是「最接近」的結果，不一定回答得了客人的問題，要自己讀內容判斷。
-      如果有 not_answering，代表查到了同主題的文件，但檢查後它們沒有回答到客人問的那一點：
-      不要用它們回答，documents 是空的就轉交真人客服（原因填 kb_insufficient）。
     """
+    # 上面的說明每次都會給模型看，不管有沒有開文件檢查；只寫在說明裡的指示會改變預設行為
+    # （曾經加過一句「沒回答就轉真人」，關掉檢查時 g03 也開始假轉交）。所以檢查的提示
+    # 只放在「檢查真的濾掉文件」時的回傳結果裡（note），關掉檢查時模型看到的跟以前一樣。
     hits = kb.search(query, k=TOP_K)
     documents = [{"doc_id": d, "text": kb.CORPUS[d], "score": round(s, 3)} for d, s in hits]
     result = {"found": bool(hits), "documents": documents}
@@ -37,6 +41,7 @@ async def search_kb(query: str, tool_context: ToolContext) -> dict:
         result["documents"] = kept
         if dropped:
             result["not_answering"] = dropped
+            result["note"] = NOTE_ALL_DROPPED if not kept else NOTE_SOME_DROPPED
     return result
 
 

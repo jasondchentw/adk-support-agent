@@ -278,7 +278,8 @@ Whether permissions are sufficient and Cloud Build succeeds can only be known on
 ## What's not done
 
 - The answer check (`SUPPORT_AGENT_VERIFY=on`) fixed hard answering — fresh3 24 → 29 in every run — but wrongly drops the
-  document for d07 and x09 (core 16 → 15). Next: reduce those false drops, confirm on a new unseen batch, then decide the
+  document for d07, x09 and g04 (core 16 → 15, guardrail 7 → 6). Its first version put a hint in `search_kb`'s description,
+  which made g03 fake handoffs even with the check off; the hint now lives only in filtered results. Next: reduce those false drops, confirm on a new unseen batch, then decide the
   default. Background (an instruction change, v2, was tried first and rejected): answering from a nearby document when it should hand off (`fresh3`: 4 of 18 such
   questions in every run; x22 invents "we don't offer a support phone number" in 3 of 6; x30 is an honest partial answer
   scored as a failure because the fresh3 labels have no "either"). Background on the unseen batches:
