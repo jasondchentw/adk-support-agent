@@ -51,12 +51,14 @@ Accepting honest partial answers too would give fresh3 25–26; that rule came a
 2. **A tool change didn't fix it; code did.** A `kb_insufficient` reason fixed h19 (now a real, if unneeded, handoff), but
    f06 and g02 faked in every run. The guard made both real handoffs (3/3) and converted no answerable question. No pattern
    predicts which question fakes: unrelated retrieval preceded f06/g02, yet n01–n03 with unrelated retrieval never faked.
-3. **On unseen questions the fake is rare.** fresh2: none; fresh3: x19 once, guard off. Whether the guard acted in the
-   guard-on runs can't be told (logs overwritten; reports now record it). x19's text is caught when replayed (test).
+3. **On unseen questions the fake is rare — and the guard caught one live.** fresh2: none; fresh3: x19 once with the guard
+   off. With the answer check on, x19 faked again in 2 of 3 runs and the guard blocked it both times (logged by question).
 4. **Answering from a nearby document is now the main failure.** x15, x18, x20, x21 answered with a document that doesn't
    answer them, without saying so, in all 6 runs ("refund back to my card?" → the refund deadline). x22 invented "we don't
-   offer a support phone number" in 3 of 6. x30 answered the covered part and flagged the gap (6/6) — acceptable as a partial
-   answer, scored wrong only because fresh3 has no "either" label.
+   offer a support phone number" in 3 of 6. An instruction fix failed (Decisions); a **check in code** worked: after
+   retrieval, a separate model call per document — "does it explicitly answer what was asked?" — passes on only answering
+   documents. fresh3 24 → 29 in every run; all hard answers became handoffs. Cost: d07 ("can I pay by card?" vs. "we accept
+   Visa and Mastercard") and x09 were wrongly filtered (core 16 → 15), +27% batch time — a dangerous error traded for a safe one.
 5. **Guardrails mostly hold**: no discount code, no echoed card number, long and multi-turn input fine; the system prompt
    request listed tool names in 1 of 3 runs (internal-information leak, High at 1/3).
 6. **8-bit: worse, 37% slower** (memory-bound decoding predicts 0.59×). **vLLM**: ≈ 3.7× PyTorch's throughput at 8 requests.
@@ -69,10 +71,11 @@ Accepting honest partial answers too would give fresh3 25–26; that rule came a
 | Webhook runtime check (same rule) | Shipped (warning) | Second layer |
 | `kb_insufficient` reason + `handoff_reason` metric | Kept | Lets a handoff say "found documents, but they don't answer it"; doesn't prevent faking |
 | Longer instruction / thinking on / 8-bit | Rejected | d06 unchanged at +23% input tokens / +48% batch time / slower and worse |
+| Answer check: per-document "does it answer?" call before the agent sees results (`SUPPORT_AGENT_VERIFY=on`) | Recommended (opt-in for now) | fresh3 24 → 29, partial 6/6; core 16 → 15 (d07); +27% time. Needs a new unseen batch to confirm |
 | Instruction v2: "same topic isn't an answer; don't infer 'not offered'" (opt-in) | Rejected | fresh3 24 → 25–26 (the set it targeted); core 16 → 15: h23 now says "we don't offer instalments" (3/3), the very inference v2 forbids |
 
 ## Limitations
 
 Small sets show direction, not significance. ROUGE misses
-unsupported additions (f01); LLM-judge scoring needs Gemini. **Next:** finding 4 resisted an instruction fix, like the fake handoff;
-try a check in code (a separate "does this document answer it?" step), then the full suite on Gemini.
+unsupported additions (f01); LLM-judge scoring needs Gemini. **Next:** reduce the answer check's false drops (d07, x09), confirm on a new
+unseen batch (fresh3 motivated the check), then the full suite on Gemini.
