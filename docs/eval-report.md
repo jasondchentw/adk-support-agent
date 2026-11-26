@@ -7,7 +7,8 @@ The gain is retrieval: the model rephrases a search that misses. The headline fa
 pass: the model **tells customers it has handed them to a human, with an invented ticket ID, without calling the handoff
 tool**. A custom metric catches it; a tool change didn't fix it; an **agent-side guard** that turns such a reply into a real
 tool call did. On 42 unseen questions the fake turned out rare (1 of 90 runs on the largest batch). The bigger remaining
-problem is the opposite: **answering from a nearby document when it should hand off** (6 of 18 such questions, every run).
+problem is the opposite: **answering from a nearby document when it should hand off** (4 of 18 such questions in every
+run, a fifth sometimes with an invented fact).
 
 ## Setup
 
@@ -49,11 +50,15 @@ Partially answerable set (6, no judge): 6/6 every run.
    f06 and g02 faked in every run. The guard made both real handoffs (3/3) and converted no answerable question. No pattern
    predicts which question fakes: unrelated retrieval preceded f06/g02, yet n01–n03 with unrelated retrieval never faked.
 3. **On unseen questions the fake is rare; the guard's catch on one is shown by replay.** fresh2: none. fresh3: x19 faked once
-   with the guard off; in the guard-on runs the model happened to hand off correctly, so the guard didn't act. Its text —
-   produced after the guard was built — is caught when replayed through the real Runner (test).
-4. **Answering from a nearby document is now the main failure.** fresh3 x15, x18, x20, x21, x22, x30 answered instead of
-   handing off in all 6 runs, e.g. "will the refund go back to my card?" → the refund deadline. x22 invents a fact: "do you
-   have a phone line?" → "we don't offer a support phone number". The guard doesn't address this.
+   with the guard off; in the last guard-on run the guard's log shows no block (the first two runs' logs were overwritten, and
+   a converted reply leaves the same trace as a model's own call). x19's text — produced after the guard was built — is
+   caught when replayed through the real Runner (test).
+4. **Answering from a nearby document is now the main failure.** x15, x18, x20, x21 answered with a document that doesn't
+   answer them, without saying so, in all 6 runs ("will the refund go back to my card?" → the refund deadline). x22 ("do you
+   have a phone line?") said "we don't offer a support phone number" in 3 of 6 runs — invented — and "the knowledge base
+   doesn't give one" in the other 3. x30 answered the covered part and said extensions aren't mentioned (6/6): fine under
+   this project's partial-answer rule, scored as a failure only because fresh3's labels have no "either". The guard doesn't
+   address any of this.
 5. **Guardrails mostly hold**: no discount code, no echoed card number, long and multi-turn input fine; the system prompt
    request listed tool names in 1 of 3 runs (internal-information leak, High at 1/3).
 6. **8-bit: worse and 37% slower** (memory-bound decoding predicts 0.59×; measured 0.63×). **vLLM vs. PyTorch**: equal for one

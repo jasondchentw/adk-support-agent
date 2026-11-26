@@ -270,10 +270,11 @@ Whether permissions are sufficient and Cloud Build succeeds can only be known on
 
 ## What's not done
 
-- Fixing the main remaining failure: answering from a nearby document when it should hand off (`fresh3`: 6 of 18 such
-  questions, every run; x22 invents "we don't offer a support phone number"). Background on the unseen batches:
+- Fixing the main remaining failure: answering from a nearby document when it should hand off (`fresh3`: 4 of 18 such
+  questions in every run; x22 invents "we don't offer a support phone number" in 3 of 6; x30 is an honest partial answer
+  scored as a failure because the fresh3 labels have no "either"). Background on the unseen batches:
   `fresh3` (30) scored 22–24 with the guard on or off; the fake handoff appeared once in 90 guard-off runs (x19), its text is
-  caught when replayed through the Runner (test), and the guard never had to act in a guard-on run. Earlier, `fresh2` (written after the guard) scored 6/6 in all 6 runs, guard on or off, with
+  caught when replayed through the Runner (test), and in the one guard-on run whose log survives, the guard didn't act. Earlier, `fresh2` (written after the guard) scored 6/6 in all 6 runs, guard on or off, with
   identical traces — no fake handoffs occurred, so it doesn't show that the guard catches unseen fakes. It doesn't really test false
   conversions either: the answers ("we accept bank transfer", "contact support to change it") don't even trigger the old,
   looser rule; the risky phrasings ("已轉交物流公司", "退款已轉給銀行") are covered by tests only (rule-level and end to end through the Runner, with a scripted model).
