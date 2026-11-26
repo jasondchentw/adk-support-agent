@@ -275,7 +275,8 @@ Whether permissions are sufficient and Cloud Build succeeds can only be known on
 
 ## What's not done
 
-- Fixing the main remaining failure: answering from a nearby document when it should hand off (`fresh3`: 4 of 18 such
+- Fixing the main remaining failure (an instruction change, v2, was tried and rejected: fresh3 +1–2, core −1 with a new
+  invented fact on h23 — see the report's Decisions): answering from a nearby document when it should hand off (`fresh3`: 4 of 18 such
   questions in every run; x22 invents "we don't offer a support phone number" in 3 of 6; x30 is an honest partial answer
   scored as a failure because the fresh3 labels have no "either"). Background on the unseen batches:
   `fresh3` (30) scored 23–24 with the guard on or off (rescored, see below); the fake handoff appeared once in 90 guard-off runs (x19), its text is

@@ -73,9 +73,11 @@ Accepting honest partial answers too would give fresh3 25–26; that rule came a
 | Webhook runtime check (same rule) | Shipped (warning) | Second layer |
 | `kb_insufficient` reason + `handoff_reason` metric | Kept | Lets a handoff say "found documents, but they don't answer it"; doesn't prevent faking |
 | Longer instruction / thinking on / 8-bit | Rejected | d06 unchanged at +23% input tokens / +48% batch time / slower and worse |
+| Instruction v2: "same topic isn't an answer; don't infer 'not offered'" (opt-in) | Rejected | fresh3 24 → 25–26 (the set it targeted), but core 16 → 15: h23 now says "we don't offer instalments" in 3/3 — the very inference v2 forbids — and the guard blocked 1 fake per fresh3 run |
 
 ## Limitations
 
 Small sets show direction, not significance. ROUGE misses
-unsupported additions (f01); LLM-judge scoring needs Gemini. **Next:** tackle answering-from-a-nearby-document (finding 4),
-then the full suite on Gemini after the Cloud Run deploy.
+unsupported additions (f01); LLM-judge scoring needs Gemini. **Next:** answering-from-a-nearby-document (finding 4) resisted an
+instruction fix like the fake handoff did; a check in code (a separate "does this document answer it?" step) is the next
+thing to try, then the full suite on Gemini after the Cloud Run deploy.
