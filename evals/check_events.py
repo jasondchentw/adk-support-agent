@@ -3,8 +3,9 @@
   python -m evals.check_events 評測集名稱 [log 檔，預設 .eval.log]
 
 每次查知識庫最多拿到 3 份文件，濾掉不相關的那幾份很正常，所以「有濾掉文件」的次數沒有意義。
-這裡分成：文件全被濾掉（agent 一定會轉真人）、濾掉一部分、都保留，
-並列出全被濾掉的是哪幾題 —— 誤濾（像 d07、x09）會出現在這份清單裡。
+這裡分成：文件全被濾掉（agent 拿不到文件，照工具說明會轉真人，但也可能換關鍵字再查一次）、
+濾掉一部分、都保留，並列出文件全被濾掉過的題目。該回答的題目出現在清單裡，可能是誤濾（像 d07、x09），
+也可能是一開始就沒查到對的文件，要看 log 和回答才知道。
 log 只記問題的雜湊，這裡把雜湊對回評測集裡的題目編號。
 """
 import json
@@ -37,7 +38,8 @@ def describe(events, questions, verify="off"):
     line = (f"查詢 {len(events)} 次：文件全被濾掉 {len(all_dropped)} 次、濾掉一部分 {len(partly)} 次、"
             f"都保留 {len(events) - len(all_dropped) - len(partly)} 次；有判斷不出來的文件 {len(unclear)} 次")
     if ids:
-        line += "\n全被濾掉的題目（會轉真人，該回答的就是誤濾）：" + "、".join(ids)
+        line += ("\n文件全被濾掉過的題目：" + "、".join(ids)
+                 + "（該回答的題目出現在這裡：可能是誤濾，也可能是沒查到對的文件）")
     return line
 
 

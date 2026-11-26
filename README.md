@@ -37,7 +37,7 @@ webhook uses the non-streaming `/run`).
 |---|---|
 | `support_agent/agent.py` | The agent: model selection, instruction, two tools |
 | `support_agent/tools.py` | `search_kb`, and `handoff_to_human` (writes the ticket to session state and logs one JSON line) |
-| `support_agent/answer_check.py` | Opt-in (`SUPPORT_AGENT_VERIFY=on`): after retrieval, a separate model call per document — "does it explicitly answer what was asked?" — and only answering documents reach the agent. Local models only; with any other model it logs `answer_check_disabled` once and skips. Reports list the questions whose documents were all dropped (`evals/check_events.py`) — an answerable one there is a false drop |
+| `support_agent/answer_check.py` | Opt-in (`SUPPORT_AGENT_VERIFY=on`): after retrieval, a separate model call per document — "does it explicitly answer what was asked?" — and only answering documents reach the agent. Local models only; with any other model it logs `answer_check_disabled` once and skips. Reports list the questions whose documents were all dropped (`evals/check_events.py`) — an answerable one there is a false drop or a retrieval miss |
 | `support_agent/guard.py` | Handoff guard: a reply that claims a handoff the turn never made becomes a real `handoff_to_human` call |
 | `support_agent/kb.py` | BM25 retrieval over Chinese character bigrams. Pure Python |
 | `support_agent/baseline_llm.py` | A rule-based stand-in "model": no LLM calls. Serves as the baseline and lets CI run keyless |

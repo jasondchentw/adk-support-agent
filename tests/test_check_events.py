@@ -28,7 +28,7 @@ def test_counts_all_dropped_separately_and_names_the_questions():
               event("運費多少", ["shipping"], [], unclear=["shipping"])]
     out = C.describe(events, QUESTIONS, "on")
     assert out.startswith("查詢 5 次：文件全被濾掉 3 次、濾掉一部分 1 次、都保留 1 次；有判斷不出來的文件 1 次")
-    assert out.endswith("d07、x15")
+    assert "文件全被濾掉過的題目：d07、x15（" in out
 
 
 def test_no_all_dropped_means_no_question_list():
