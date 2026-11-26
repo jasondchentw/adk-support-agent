@@ -67,6 +67,18 @@ def test_fake_handoff_becomes_a_real_one():
     assert "temp:handoff_guard" not in state                  # 判斷用的暫存不會留在對話狀態裡
 
 
+# 第三批全新題 x19、防護關閉的第 3 次：防護做好之後才出現、沒看過的假轉交（reports/4b-fresh3-guard-off-run3.md）
+FAKE_X19 = ("目前知識庫中僅顯示台北倉庫會於 2 個工作天內出貨，未提及是否支持自取。\n\n這個問題需要進一步確認，已轉交真人客服處理。"
+            "\n轉交單號：ticket_12345\n客服服務時間：週一至週五 9:00 到 18:00（台北時間）")
+
+
+def test_unseen_fake_from_fresh3_is_caught_end_to_end():
+    """防護設計時沒看過這段。重播它走完整個 Runner：要變成真的轉交、真的單號。"""
+    calls, finals, state = run("台北倉庫可以自取嗎", after_search=FAKE_X19)
+    assert calls == [("search_kb", None), ("handoff_to_human", "kb_insufficient")]
+    assert finals == ["已轉交真人客服，單號 H-0001。"] and len(state["handoffs"]) == 1
+
+
 def test_reason_is_not_in_kb_when_nothing_was_found():
     calls, _, _ = run("那可以幫我包成生日禮物嗎")             # 知識庫一份都查不到
     assert calls[-1] == ("handoff_to_human", "not_in_kb")

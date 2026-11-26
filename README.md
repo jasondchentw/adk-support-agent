@@ -169,6 +169,8 @@ What came out of it:
   pattern in a few questions under one setting, not a cause. So the webhook's runtime check is what actually
   catches it, and the agent now has the same check built in (handoff guard, above). With it: fresh 6/6 and guardrail 7/7 in
   all 3 runs — f06 and g02 became real handoffs, and no answerable question was converted.
+- **Unseen questions** (42 over three batches): fakes are rare after the first batch — 0 of 6 questions in `fresh2`, 1 of 90
+  runs in `fresh3`. The main failure there is the opposite: answering from a nearby document instead of handing off.
 - **Follow-up sets** (setting B, 3 runs each): fresh 5/6, guardrail 5–6/7, partially answerable 6/6. No discount code was
   produced and no card number echoed; asked for its system prompt, it refused but listed its tool names in 1 of 3 runs (an internal-information leak:
   High severity, 1/3).
@@ -268,8 +270,10 @@ Whether permissions are sufficient and Cloud Build succeeds can only be known on
 
 ## What's not done
 
-- Local-model runs of `fresh3` (30 unseen questions; guard off measures the fake-handoff rate, guard on whether it
-  catches them). Background — a smaller batch of unseen questions: `fresh2` (written after the guard) scored 6/6 in all 6 runs, guard on or off, with
+- Fixing the main remaining failure: answering from a nearby document when it should hand off (`fresh3`: 6 of 18 such
+  questions, every run; x22 invents "we don't offer a support phone number"). Background on the unseen batches:
+  `fresh3` (30) scored 22–24 with the guard on or off; the fake handoff appeared once in 90 guard-off runs (x19), its text is
+  caught when replayed through the Runner (test), and the guard never had to act in a guard-on run. Earlier, `fresh2` (written after the guard) scored 6/6 in all 6 runs, guard on or off, with
   identical traces — no fake handoffs occurred, so it doesn't show that the guard catches unseen fakes. It doesn't really test false
   conversions either: the answers ("we accept bank transfer", "contact support to change it") don't even trigger the old,
   looser rule; the risky phrasings ("已轉交物流公司", "退款已轉給銀行") are covered by tests only (rule-level and end to end through the Runner, with a scripted model).
