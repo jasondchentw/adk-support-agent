@@ -33,7 +33,7 @@ def test_counts_all_dropped_separately_and_names_the_questions():
 
 def test_no_all_dropped_means_no_question_list():
     out = C.describe([event("運費多少", ["shipping"], ["payment"])], QUESTIONS, "on")
-    assert "全被濾掉的題目" not in out
+    assert "文件全被濾掉過的題目" not in out
 
 
 def test_unknown_hash_is_marked():
