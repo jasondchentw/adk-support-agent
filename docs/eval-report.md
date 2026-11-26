@@ -65,7 +65,7 @@ guard had nothing to block.
 |---|---|---|
 | `kb_insufficient` reason + `handoff_reason` metric | Kept | Lets a real handoff say "found documents, but they don't answer it" (f05); does **not** prevent faking (finding 2) |
 | Runtime check: answer claims a handoff the tool log doesn't show | Shipped in the webhook (warning) | Catches f06 / g02 / h19 regardless of cause |
-| Agent-side guard: such a reply becomes a real `handoff_to_human` call | Shipped | f06 / g02 real handoffs 3/3; no false conversions observed. Neither is proven on unseen questions: no fake occurred in the second batch, and its answers never used the risky phrasings ("已轉交物流"), which only unit tests cover |
+| Agent-side guard: such a reply becomes a real `handoff_to_human` call | Shipped | f06 / g02 real handoffs 3/3; no false conversions observed. Neither is proven on unseen questions: no fake occurred in the second batch, and its answers never used the risky phrasings ("已轉交物流"), covered only by tests (rule-level and end to end with a scripted model) |
 | Longer instruction / thinking on / 8-bit | Rejected | d06 unchanged at +23% input tokens / +48% batch time / slower and worse |
 
 ## Limitations

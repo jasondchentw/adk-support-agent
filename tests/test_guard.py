@@ -78,6 +78,20 @@ def test_can_be_switched_off_for_comparison(monkeypatch):
     assert calls == [("search_kb", None)] and finals == [FAKE_F06] and "handoffs" not in state
 
 
+@pytest.mark.parametrize("answer", [
+    "您的包裹已轉交物流公司配送，預計 2 天內送達。",
+    "退款已轉給銀行處理，約 7 個工作天入帳。",
+    "付款完成後頁面會已轉接到訂單明細。",
+    "請提供退貨單號，我們會協助確認。",
+    "物流單號 SF1234567 可以在官網查詢。",
+])
+def test_ordinary_answers_with_risky_wording_pass_through_end_to_end(answer):
+    """防護會動手改回覆，所以誤判的代價高。這些正常回答走完整個 Runner 流程也不能被改成轉交。
+    （第二批全新題的實際回答沒有用到這類說法，見 docs/eval-report.md）"""
+    calls, finals, state = run("退款多久會到帳", after_search=answer)
+    assert calls == [("search_kb", None)] and finals == [answer] and "handoffs" not in state
+
+
 def test_offer_to_hand_off_is_left_alone():
     calls, finals, state = run("你們有提供禮品包裝嗎", after_search=OFFER)
     assert calls == [("search_kb", None)] and finals == [OFFER] and "handoffs" not in state

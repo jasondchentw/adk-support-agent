@@ -270,7 +270,7 @@ Whether permissions are sufficient and Cloud Build succeeds can only be known on
 - A larger batch of unseen questions: `fresh2` (written after the guard) scored 6/6 in all 6 runs, guard on or off, with
   identical traces — no fake handoffs occurred, so it doesn't show that the guard catches unseen fakes. It doesn't really test false
   conversions either: the answers ("we accept bank transfer", "contact support to change it") don't even trigger the old,
-  looser rule; the risky phrasings ("已轉交物流公司", "退款已轉給銀行") are covered by unit tests only.
+  looser rule; the risky phrasings ("已轉交物流公司", "退款已轉給銀行") are covered by tests only (rule-level and end to end through the Runner, with a scripted model).
 - A real Cloud Run deploy and a Gemini eval run (script ready; waiting on a GCP project).
 - Vertex AI embeddings for retrieval, compared with BM25 on the same eval set.
 - Handoff dashboards from Cloud Logging, and output checks on the agent side.
