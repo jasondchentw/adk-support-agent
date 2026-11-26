@@ -13,6 +13,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 
 logger = logging.getLogger("support_agent")
 LOCAL_PREFIXES = ("openai/", "hosted_vllm/", "ollama_chat/", "ollama/")
@@ -45,14 +46,16 @@ async def _ask(prompt):
     return response.choices[0].message.content or ""
 
 
+VERDICT = re.compile(r"^(沒有|無|否|有|是)(?=$|[，,。.!！\s])")
+
+
 def parse(text):
-    """「有」→ True，「沒有」→ False，其他 → None（看不懂）。"""
-    t = (text or "").strip().strip("「」。.!！ ")
-    if t.startswith("沒有") or t.startswith("無") or t.startswith("否"):
-        return False
-    if t.startswith("有") or t.startswith("是"):
-        return True
-    return None
+    """「有」→ True，「沒有」→ False，其他 → None（看不懂，保留文件）。
+    只認整個詞：「無法判斷」「是否」「有沒有」都算看不懂，不能被當成「沒有」而濾掉文件。"""
+    m = VERDICT.match((text or "").strip().strip("「」 "))
+    if not m:
+        return None
+    return m.group(1) in ("有", "是")
 
 
 async def answers(question, document):

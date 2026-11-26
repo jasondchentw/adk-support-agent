@@ -94,6 +94,9 @@ def test_only_local_models_are_checked(monkeypatch):
 
 
 @pytest.mark.parametrize("text,verdict", [("有", True), ("有。", True), ("是", True), ("沒有", False),
-                                          ("「沒有」", False), ("否", False), ("不確定", None), ("", None)])
+                                          ("「沒有」", False), ("否", False), ("不確定", None), ("", None),
+                                          ("沒有，文件只寫期限", False), ("有，第二段", True),
+                                          # 看不懂的要保留文件，不能因為開頭是「無／是／有」就判斷
+                                          ("無法判斷", None), ("無法確定", None), ("是否", None), ("有沒有", None)])
 def test_parse(text, verdict):
     assert answer_check.parse(text) is verdict
