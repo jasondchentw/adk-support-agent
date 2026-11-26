@@ -5,15 +5,16 @@
 所以改成在程式裡多一步檢查：判斷和寫回答分開，判斷時只看一份文件、只回答「有／沒有」。
 
 SUPPORT_AGENT_VERIFY=on 才會啟用（評測比較完才決定要不要變成預設）。目前只支援本機模型
-（hosted_vllm/ 等，經由 LiteLLM）；其他模型會跳過檢查、照原樣回傳文件。
+（hosted_vllm/ 等，經由 LiteLLM）；其他模型會跳過檢查、照原樣回傳文件，並在 log 寫一次 answer_check_disabled。
 檢查本身失敗時（連線錯誤、回答看不懂）保留那份文件，也就是退回原本的行為，不會比現在更糟。
 """
 import asyncio
-import hashlib
 import json
 import logging
 import os
 import re
+
+from .guard import question_sha
 
 logger = logging.getLogger("support_agent")
 LOCAL_PREFIXES = ("openai/", "hosted_vllm/", "ollama_chat/", "ollama/")
@@ -28,8 +29,20 @@ PROMPT = """你要判斷一份客服文件有沒有回答客人的問題。
 只回答「有」或「沒有」，不要解釋。"""
 
 
+_warned = False
+
+
 def enabled():
-    return os.environ.get("SUPPORT_AGENT_VERIFY", "off").lower() == "on" and _model().startswith(LOCAL_PREFIXES)
+    global _warned
+    if os.environ.get("SUPPORT_AGENT_VERIFY", "off").lower() != "on":
+        return False
+    if _model().startswith(LOCAL_PREFIXES):
+        return True
+    if not _warned:                            # 設了 on 卻沒檢查，要讓人看得到，不然會以為有開
+        logger.warning(json.dumps({"event": "answer_check_disabled", "reason": "not a local model",
+                                   "model": _model() or "(unset)"}))
+        _warned = True
+    return False
 
 
 def _model():
@@ -73,5 +86,5 @@ async def filter_documents(question, documents):
     dropped = [d["doc_id"] for d, v in zip(documents, verdicts) if v is False]
     logger.info(json.dumps({"event": "answer_check", "kept": [d["doc_id"] for d in kept], "dropped": dropped,
                             "unclear": [d["doc_id"] for d, v in zip(documents, verdicts) if v is None],
-                            "question_sha": hashlib.sha256(question.strip().encode()).hexdigest()[:12]}))
+                            "question_sha": question_sha(question)}))
     return kept, dropped

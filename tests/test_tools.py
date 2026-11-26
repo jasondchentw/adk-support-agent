@@ -93,6 +93,30 @@ def test_only_local_models_are_checked(monkeypatch):
     assert answer_check.enabled() is False
 
 
+def test_verify_on_with_a_non_local_model_warns_once(monkeypatch, caplog):
+    monkeypatch.setenv("SUPPORT_AGENT_VERIFY", "on")
+    monkeypatch.setenv("SUPPORT_AGENT_MODEL", "gemini-3.5-flash")
+    monkeypatch.setattr(answer_check, "_warned", False)
+    with caplog.at_level("WARNING", logger="support_agent"):
+        answer_check.enabled(); answer_check.enabled()
+    warnings = [r.getMessage() for r in caplog.records if "answer_check_disabled" in r.getMessage()]
+    assert len(warnings) == 1 and "gemini-3.5-flash" in warnings[0]
+
+
+def test_verify_off_does_not_warn(monkeypatch, caplog):
+    monkeypatch.delenv("SUPPORT_AGENT_VERIFY", raising=False)
+    monkeypatch.setenv("SUPPORT_AGENT_MODEL", "gemini-3.5-flash")
+    monkeypatch.setattr(answer_check, "_warned", False)
+    with caplog.at_level("WARNING", logger="support_agent"):
+        assert answer_check.enabled() is False
+    assert not caplog.records
+
+
+def test_check_log_uses_the_same_question_hash_as_the_guard():
+    from support_agent.guard import question_sha
+    assert answer_check.question_sha is question_sha     # 報告靠同一個雜湊把 log 對回題號
+
+
 @pytest.mark.parametrize("text,verdict", [("有", True), ("有。", True), ("是", True), ("沒有", False),
                                           ("「沒有」", False), ("否", False), ("不確定", None), ("", None),
                                           ("沒有，文件只寫期限", False), ("有，第二段", True),

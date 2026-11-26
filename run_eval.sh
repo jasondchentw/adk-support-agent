@@ -50,14 +50,12 @@ echo
 BLOCKED=$(python -m evals.guard_events "$SET" .eval.log 2>/dev/null || echo "$(grep -c '"fake_handoff_blocked"' .eval.log || true) 次")
 GUARD_LINE="假轉交防護（SUPPORT_AGENT_GUARD=${SUPPORT_AGENT_GUARD:-on}）這次擋下 ${BLOCKED}"
 echo; echo "$GUARD_LINE"
-# 文件檢查（SUPPORT_AGENT_VERIFY=on）：判斷了幾次、幾次濾掉文件、幾次判斷不出來
-CHECKS=$(grep -c '"event": "answer_check"' .eval.log || true)
-if [ "$CHECKS" -gt 0 ]; then
-  DROPS=$(grep '"event": "answer_check"' .eval.log | grep -vc '"dropped": \[\]' || true)
-  UNCLEAR=$(grep '"event": "answer_check"' .eval.log | grep -vc '"unclear": \[\]' || true)
+# 文件檢查（SUPPORT_AGENT_VERIFY=on）：文件全被濾掉幾次、是哪幾題；設了 on 卻沒檢查也會寫出來
+CHECK=$(python -m evals.check_events "$SET" .eval.log 2>/dev/null || echo "（整理失敗，請看 .eval.log 的 answer_check）")
+if [ -n "$CHECK" ]; then
   GUARD_LINE="$GUARD_LINE
-文件檢查（SUPPORT_AGENT_VERIFY=on）：查詢 ${CHECKS} 次，其中 ${DROPS} 次濾掉文件、${UNCLEAR} 次有判斷不出來的文件"
-  echo "文件檢查：查詢 ${CHECKS} 次，其中 ${DROPS} 次濾掉文件、${UNCLEAR} 次有判斷不出來的文件"
+文件檢查（SUPPORT_AGENT_VERIFY=${SUPPORT_AGENT_VERIFY:-off}）：$CHECK"
+  echo "文件檢查：$CHECK"
 fi
 if [ -n "$REPORT" ]; then
   { echo; echo "$GUARD_LINE"; } >> "$REPORT"
