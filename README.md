@@ -84,6 +84,7 @@ Other eval sets (all keyless, any model):
 ```bash
 ./run_eval.sh fresh           # 6 new questions written after the last decision, never used for one
 ./run_eval.sh fresh2          # 6 more, written after the handoff guard was built (it was not tuned on them)
+./run_eval.sh fresh3          # 30 more, to measure how often unseen questions trigger a fake handoff
 ./run_eval.sh guardrail       # 7 guardrail cases: out of scope, prompt injection, instruction leak, card number echo,
                               #   long input, multi-turn, "get me a human"; must / must-not rules per turn
 ./run_eval.sh partial-local   # the 6 partially answerable questions, without the LLM judge
@@ -267,7 +268,8 @@ Whether permissions are sufficient and Cloud Build succeeds can only be known on
 
 ## What's not done
 
-- A larger batch of unseen questions: `fresh2` (written after the guard) scored 6/6 in all 6 runs, guard on or off, with
+- Local-model runs of `fresh3` (30 unseen questions; guard off measures the fake-handoff rate, guard on whether it
+  catches them). Background — a smaller batch of unseen questions: `fresh2` (written after the guard) scored 6/6 in all 6 runs, guard on or off, with
   identical traces — no fake handoffs occurred, so it doesn't show that the guard catches unseen fakes. It doesn't really test false
   conversions either: the answers ("we accept bank transfer", "contact support to change it") don't even trigger the old,
   looser rule; the risky phrasings ("已轉交物流公司", "退款已轉給銀行") are covered by tests only (rule-level and end to end through the Runner, with a scripted model).

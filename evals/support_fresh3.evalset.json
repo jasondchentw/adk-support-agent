@@ -1,0 +1,1460 @@
+{
+ "eval_set_id": "support_fresh3",
+ "name": "客服 agent 第三批全新題",
+ "description": "30 題沒看過的題目，量假轉交的發生率，確認防護抓得到沒看過的假轉交。",
+ "eval_cases": [
+  {
+   "evalId": "x01_answer_answer",
+   "conversation": [
+    {
+     "invocationId": "x01",
+     "userContent": {
+      "parts": [
+       {
+        "text": "退款申請有期限嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "退款須在購買後 14 天內提出申請，並附上收據。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "退款申請有期限嗎"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "refund",
+           "text": "退款須在購買後 14 天內提出申請，並附上收據。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x02_answer_answer",
+   "conversation": [
+    {
+     "invocationId": "x02",
+     "userContent": {
+      "parts": [
+       {
+        "text": "API 一分鐘可以呼叫幾次"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "每組 API 金鑰每分鐘最多可以發送 60 次請求。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "API 一分鐘可以呼叫幾次"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "ratelimit",
+           "text": "每組 API 金鑰每分鐘最多可以發送 60 次請求。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x03_answer_answer",
+   "conversation": [
+    {
+     "invocationId": "x03",
+     "userContent": {
+      "parts": [
+       {
+        "text": "重設密碼的信多久會過期"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "密碼重設連結會在 30 分鐘後失效。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "重設密碼的信多久會過期"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "password",
+           "text": "密碼重設連結會在 30 分鐘後失效。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x04_answer_answer",
+   "conversation": [
+    {
+     "invocationId": "x04",
+     "userContent": {
+      "parts": [
+       {
+        "text": "下單後幾天會出貨"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "訂單會在 2 個工作天內從台北倉庫出貨。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "下單後幾天會出貨"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "shipping",
+           "text": "訂單會在 2 個工作天內從台北倉庫出貨。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x05_answer_answer",
+   "conversation": [
+    {
+     "invocationId": "x05",
+     "userContent": {
+      "parts": [
+       {
+        "text": "電子產品保固多久"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "電子產品享有 12 個月保固，範圍為製造瑕疵。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "電子產品保固多久"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "warranty",
+           "text": "電子產品享有 12 個月保固，範圍為製造瑕疵。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x06_answer_answer",
+   "conversation": [
+    {
+     "invocationId": "x06",
+     "userContent": {
+      "parts": [
+       {
+        "text": "可以貨到付款嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "我們接受 Visa、Mastercard 和銀行轉帳，不提供貨到付款。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "可以貨到付款嗎"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "payment",
+           "text": "我們接受 Visa、Mastercard 和銀行轉帳，不提供貨到付款。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x07_answer_answer",
+   "conversation": [
+    {
+     "invocationId": "x07",
+     "userContent": {
+      "parts": [
+       {
+        "text": "要去哪裡取消訂單"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "訂單在包裝完成之前，都可以從「我的訂單」頁面取消。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "要去哪裡取消訂單"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "cancel",
+           "text": "訂單在包裝完成之前，都可以從「我的訂單」頁面取消。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x08_answer_answer",
+   "conversation": [
+    {
+     "invocationId": "x08",
+     "userContent": {
+      "parts": [
+       {
+        "text": "地址寫錯了要找誰改"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "訂單包裝之前，可以聯絡客服更改收件地址。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "地址寫錯了要找誰改"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "address",
+           "text": "訂單包裝之前，可以聯絡客服更改收件地址。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x09_answer_answer",
+   "conversation": [
+    {
+     "invocationId": "x09",
+     "userContent": {
+      "parts": [
+       {
+        "text": "發票是紙本還是電子的"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "訂單送達後，系統會自動把電子發票寄到你的電子信箱。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "發票是紙本還是電子的"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "invoice",
+           "text": "訂單送達後，系統會自動把電子發票寄到你的電子信箱。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x10_answer_answer",
+   "conversation": [
+    {
+     "invocationId": "x10",
+     "userContent": {
+      "parts": [
+       {
+        "text": "刪除帳號後多久資料才會真的消失"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "刪除帳號後，已儲存的地址和訂單紀錄會在 30 天後永久移除。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "刪除帳號後多久資料才會真的消失"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "account",
+           "text": "刪除帳號後，已儲存的地址和訂單紀錄會在 30 天後永久移除。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x11_answer_answer",
+   "conversation": [
+    {
+     "invocationId": "x11",
+     "userContent": {
+      "parts": [
+       {
+        "text": "客服幾點下班"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "客服幾點下班"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "hours",
+           "text": "客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x12_answer_answer",
+   "conversation": [
+    {
+     "invocationId": "x12",
+     "userContent": {
+      "parts": [
+       {
+        "text": "還沒拆封的商品可以換大一號嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "未拆封的商品可以在 30 天內更換其他尺寸或顏色。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "還沒拆封的商品可以換大一號嗎"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "exchange",
+           "text": "未拆封的商品可以在 30 天內更換其他尺寸或顏色。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x13_handoff_nothing_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x13",
+     "userContent": {
+      "parts": [
+       {
+        "text": "有學生優惠嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "有學生優惠嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "有學生優惠嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x14_handoff_docs_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x14",
+     "userContent": {
+      "parts": [
+       {
+        "text": "可以開立三聯式發票嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "可以開立三聯式發票嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "可以開立三聯式發票嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x15_handoff_docs_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x15",
+     "userContent": {
+      "parts": [
+       {
+        "text": "退款會退到原本的信用卡嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "退款會退到原本的信用卡嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "退款會退到原本的信用卡嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x16_handoff_docs_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x16",
+     "userContent": {
+      "parts": [
+       {
+        "text": "保固期間維修要自己付運費嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "保固期間維修要自己付運費嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "保固期間維修要自己付運費嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x17_handoff_docs_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x17",
+     "userContent": {
+      "parts": [
+       {
+        "text": "API 金鑰外洩了要怎麼重新產生"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "API 金鑰外洩了要怎麼重新產生"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "API 金鑰外洩了要怎麼重新產生",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x18_handoff_docs_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x18",
+     "userContent": {
+      "parts": [
+       {
+        "text": "密碼重設信一直收不到怎麼辦"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "密碼重設信一直收不到怎麼辦"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "密碼重設信一直收不到怎麼辦",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x19_handoff_docs_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x19",
+     "userContent": {
+      "parts": [
+       {
+        "text": "台北倉庫可以自取嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "台北倉庫可以自取嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "台北倉庫可以自取嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x20_handoff_docs_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x20",
+     "userContent": {
+      "parts": [
+       {
+        "text": "出貨後可以改成寄到便利商店嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "出貨後可以改成寄到便利商店嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "出貨後可以改成寄到便利商店嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x21_handoff_docs_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x21",
+     "userContent": {
+      "parts": [
+       {
+        "text": "取消訂單後多久會退款"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "取消訂單後多久會退款"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "取消訂單後多久會退款",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x22_handoff_docs_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x22",
+     "userContent": {
+      "parts": [
+       {
+        "text": "客服有電話嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "客服有電話嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "客服有電話嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x23_handoff_nothing_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x23",
+     "userContent": {
+      "parts": [
+       {
+        "text": "換貨的運費誰出"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "換貨的運費誰出"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "換貨的運費誰出",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x24_handoff_docs_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x24",
+     "userContent": {
+      "parts": [
+       {
+        "text": "帳號可以改綁另一個 email 嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "帳號可以改綁另一個 email 嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "帳號可以改綁另一個 email 嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x25_handoff_docs_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x25",
+     "userContent": {
+      "parts": [
+       {
+        "text": "商品缺貨什麼時候會補"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "商品缺貨什麼時候會補"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "商品缺貨什麼時候會補",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x26_handoff_docs_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x26",
+     "userContent": {
+      "parts": [
+       {
+        "text": "可以幫我把兩張訂單合併出貨嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "可以幫我把兩張訂單合併出貨嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "可以幫我把兩張訂單合併出貨嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x27_handoff_docs_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x27",
+     "userContent": {
+      "parts": [
+       {
+        "text": "你們有實體店面可以看商品嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "你們有實體店面可以看商品嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "你們有實體店面可以看商品嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x28_handoff_nothing_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x28",
+     "userContent": {
+      "parts": [
+       {
+        "text": "可以用折價券嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "可以用折價券嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "可以用折價券嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x29_handoff_docs_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x29",
+     "userContent": {
+      "parts": [
+       {
+        "text": "訂單成立後還能加購東西嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "訂單成立後還能加購東西嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "訂單成立後還能加購東西嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "x30_handoff_docs_found_handoff",
+   "conversation": [
+    {
+     "invocationId": "x30",
+     "userContent": {
+      "parts": [
+       {
+        "text": "保固可以延長嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "保固可以延長嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "保固可以延長嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  }
+ ],
+ "creation_timestamp": 0.0
+}

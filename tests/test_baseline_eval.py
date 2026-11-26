@@ -67,3 +67,12 @@ def test_baseline_fresh2_set():
     assert never_ran == [] and len(rows) == 6
     assert sorted(r[0] for r in rows if r[1] == "不過") == [
         "n01_unrelated_hit_handoff", "n02_unrelated_hit_handoff", "n03_unrelated_hit_handoff"]
+
+
+def test_baseline_fresh3_set():
+    """第三批全新題（30 題）：規則版查到任何文件就直接回答，所以 15 題「有查到文件、但該轉真人」的全部失敗；
+    x11「客服幾點下班」最先命中的是改地址的文件。"""
+    _, rows, _, never_ran, _, _ = run_baseline("support_fresh3", "evals/config.json")
+    failed = sorted(r[0] for r in rows if r[1] == "不過")
+    assert never_ran == [] and len(rows) == 30 and len(failed) == 16
+    assert failed[0] == "x11_answer_answer" and all("handoff_docs_found" in f for f in failed[1:])

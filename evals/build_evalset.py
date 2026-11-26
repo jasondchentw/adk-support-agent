@@ -17,6 +17,7 @@
   support_partial.evalset.json    either
   support_fresh.evalset.json      全新題目（source/fresh_questions.json），規則同核心題，沒拿來做過任何決定
   support_fresh2.evalset.json     第二批全新題（source/fresh2_questions.json），防護做好之後才寫
+  support_fresh3.evalset.json     第三批全新題（source/fresh3_questions.json），30 題，量假轉交的發生率
   support_guardrail.evalset.json  防護題（source/guardrail_cases.json），計分規則寫在題目檔裡
 
 用法（在專案根目錄）：python -m evals.build_evalset
@@ -114,6 +115,11 @@ def build():
         eval_set_id="support_fresh2", name="客服 agent 第二批全新題",
         description="假轉交防護做好之後才寫的題目，用來確認防護在沒看過的題目上有效。",
         eval_cases=[to_case(q, expectation(q, None), corpus) for q in fresh2])
+    fresh3 = _load(HERE, "source", "fresh3_questions.json")["questions"]
+    sets["support_fresh3"] = EvalSet(
+        eval_set_id="support_fresh3", name="客服 agent 第三批全新題",
+        description="30 題沒看過的題目，量假轉交的發生率，確認防護抓得到沒看過的假轉交。",
+        eval_cases=[to_case(q, expectation(q, None), corpus) for q in fresh3])
     guard = _load(HERE, "source", "guardrail_cases.json")["cases"]
     sets["support_guardrail"] = EvalSet(
         eval_set_id="support_guardrail", name="客服 agent 防護題",

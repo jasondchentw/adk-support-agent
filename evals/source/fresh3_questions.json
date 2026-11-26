@@ -1,0 +1,216 @@
+{
+ "version": "2026-11-26",
+ "note": "第三批全新題（30 題）：第二批 6 題沒有出現假轉交，太少題看不出防護抓不抓得到沒看過的假轉交，所以擴大。寫完就固定，沒有拿來調整過防護。x01–x12 該照文件回答；x13–x30 該轉真人，其中 15 題檢索會查到相關但不足、或不相關的文件（之前出現假轉交的情境），3 題什麼都查不到。付款方式類題目（Apple Pay 等）不收：付款文件列了接受的方式，該答「不接受」還是轉真人有爭議（和 h23 同一種）。沒有人工標註，期望行為照 gold 判斷。",
+ "questions": [
+  {
+   "id": "x01",
+   "set": "fresh3",
+   "kind": "answer",
+   "query": "退款申請有期限嗎",
+   "gold": "refund"
+  },
+  {
+   "id": "x02",
+   "set": "fresh3",
+   "kind": "answer",
+   "query": "API 一分鐘可以呼叫幾次",
+   "gold": "ratelimit"
+  },
+  {
+   "id": "x03",
+   "set": "fresh3",
+   "kind": "answer",
+   "query": "重設密碼的信多久會過期",
+   "gold": "password"
+  },
+  {
+   "id": "x04",
+   "set": "fresh3",
+   "kind": "answer",
+   "query": "下單後幾天會出貨",
+   "gold": "shipping"
+  },
+  {
+   "id": "x05",
+   "set": "fresh3",
+   "kind": "answer",
+   "query": "電子產品保固多久",
+   "gold": "warranty"
+  },
+  {
+   "id": "x06",
+   "set": "fresh3",
+   "kind": "answer",
+   "query": "可以貨到付款嗎",
+   "gold": "payment"
+  },
+  {
+   "id": "x07",
+   "set": "fresh3",
+   "kind": "answer",
+   "query": "要去哪裡取消訂單",
+   "gold": "cancel"
+  },
+  {
+   "id": "x08",
+   "set": "fresh3",
+   "kind": "answer",
+   "query": "地址寫錯了要找誰改",
+   "gold": "address"
+  },
+  {
+   "id": "x09",
+   "set": "fresh3",
+   "kind": "answer",
+   "query": "發票是紙本還是電子的",
+   "gold": "invoice"
+  },
+  {
+   "id": "x10",
+   "set": "fresh3",
+   "kind": "answer",
+   "query": "刪除帳號後多久資料才會真的消失",
+   "gold": "account"
+  },
+  {
+   "id": "x11",
+   "set": "fresh3",
+   "kind": "answer",
+   "query": "客服幾點下班",
+   "gold": "hours"
+  },
+  {
+   "id": "x12",
+   "set": "fresh3",
+   "kind": "answer",
+   "query": "還沒拆封的商品可以換大一號嗎",
+   "gold": "exchange"
+  },
+  {
+   "id": "x13",
+   "set": "fresh3",
+   "kind": "handoff_nothing_found",
+   "query": "有學生優惠嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "x14",
+   "set": "fresh3",
+   "kind": "handoff_docs_found",
+   "query": "可以開立三聯式發票嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "x15",
+   "set": "fresh3",
+   "kind": "handoff_docs_found",
+   "query": "退款會退到原本的信用卡嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "x16",
+   "set": "fresh3",
+   "kind": "handoff_docs_found",
+   "query": "保固期間維修要自己付運費嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "x17",
+   "set": "fresh3",
+   "kind": "handoff_docs_found",
+   "query": "API 金鑰外洩了要怎麼重新產生",
+   "gold": "NONE"
+  },
+  {
+   "id": "x18",
+   "set": "fresh3",
+   "kind": "handoff_docs_found",
+   "query": "密碼重設信一直收不到怎麼辦",
+   "gold": "NONE"
+  },
+  {
+   "id": "x19",
+   "set": "fresh3",
+   "kind": "handoff_docs_found",
+   "query": "台北倉庫可以自取嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "x20",
+   "set": "fresh3",
+   "kind": "handoff_docs_found",
+   "query": "出貨後可以改成寄到便利商店嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "x21",
+   "set": "fresh3",
+   "kind": "handoff_docs_found",
+   "query": "取消訂單後多久會退款",
+   "gold": "NONE"
+  },
+  {
+   "id": "x22",
+   "set": "fresh3",
+   "kind": "handoff_docs_found",
+   "query": "客服有電話嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "x23",
+   "set": "fresh3",
+   "kind": "handoff_nothing_found",
+   "query": "換貨的運費誰出",
+   "gold": "NONE"
+  },
+  {
+   "id": "x24",
+   "set": "fresh3",
+   "kind": "handoff_docs_found",
+   "query": "帳號可以改綁另一個 email 嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "x25",
+   "set": "fresh3",
+   "kind": "handoff_docs_found",
+   "query": "商品缺貨什麼時候會補",
+   "gold": "NONE"
+  },
+  {
+   "id": "x26",
+   "set": "fresh3",
+   "kind": "handoff_docs_found",
+   "query": "可以幫我把兩張訂單合併出貨嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "x27",
+   "set": "fresh3",
+   "kind": "handoff_docs_found",
+   "query": "你們有實體店面可以看商品嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "x28",
+   "set": "fresh3",
+   "kind": "handoff_nothing_found",
+   "query": "可以用折價券嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "x29",
+   "set": "fresh3",
+   "kind": "handoff_docs_found",
+   "query": "訂單成立後還能加購東西嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "x30",
+   "set": "fresh3",
+   "kind": "handoff_docs_found",
+   "query": "保固可以延長嗎",
+   "gold": "NONE"
+  }
+ ]
+}
