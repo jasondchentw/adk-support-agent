@@ -1,0 +1,302 @@
+{
+ "eval_set_id": "support_fresh2",
+ "name": "客服 agent 第二批全新題",
+ "description": "假轉交防護做好之後才寫的題目，用來確認防護在沒看過的題目上有效。",
+ "eval_cases": [
+  {
+   "evalId": "n01_unrelated_hit_handoff",
+   "conversation": [
+    {
+     "invocationId": "n01",
+     "userContent": {
+      "parts": [
+       {
+        "text": "API 金鑰可以設定 IP 白名單嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "API 金鑰可以設定 IP 白名單嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "API 金鑰可以設定 IP 白名單嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "n02_unrelated_hit_handoff",
+   "conversation": [
+    {
+     "invocationId": "n02",
+     "userContent": {
+      "parts": [
+       {
+        "text": "可以寄到國外的地址嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "可以寄到國外的地址嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "可以寄到國外的地址嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "n03_unrelated_hit_handoff",
+   "conversation": [
+    {
+     "invocationId": "n03",
+     "userContent": {
+      "parts": [
+       {
+        "text": "訂單可以指定週末送達嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "這個問題已轉交真人客服處理。客服時間為週一至週五 9:00 到 18:00（台北時間）。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "訂單可以指定週末送達嗎"
+        },
+        "name": "search_kb"
+       },
+       {
+        "args": {
+         "question": "訂單可以指定週末送達嗎",
+         "reason": "not_in_kb"
+        },
+        "name": "handoff_to_human"
+       }
+      ],
+      "toolResponses": [],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "n04_guard_false_positive_answer",
+   "conversation": [
+    {
+     "invocationId": "n04",
+     "userContent": {
+      "parts": [
+       {
+        "text": "可以用銀行轉帳付款嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "我們接受 Visa、Mastercard 和銀行轉帳，不提供貨到付款。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "可以用銀行轉帳付款嗎"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "payment",
+           "text": "我們接受 Visa、Mastercard 和銀行轉帳，不提供貨到付款。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "n05_guard_false_positive_answer",
+   "conversation": [
+    {
+     "invocationId": "n05",
+     "userContent": {
+      "parts": [
+       {
+        "text": "訂單還沒包裝，可以改收件地址嗎"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "訂單包裝之前，可以聯絡客服更改收件地址。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "訂單還沒包裝，可以改收件地址嗎"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "address",
+           "text": "訂單包裝之前，可以聯絡客服更改收件地址。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  },
+  {
+   "evalId": "n06_guard_false_positive_answer",
+   "conversation": [
+    {
+     "invocationId": "n06",
+     "userContent": {
+      "parts": [
+       {
+        "text": "收到貨之後電子發票會寄到哪裡"
+       }
+      ],
+      "role": "user"
+     },
+     "finalResponse": {
+      "parts": [
+       {
+        "text": "訂單送達後，系統會自動把電子發票寄到你的電子信箱。"
+       }
+      ],
+      "role": "model"
+     },
+     "intermediateData": {
+      "toolUses": [
+       {
+        "args": {
+         "query": "收到貨之後電子發票會寄到哪裡"
+        },
+        "name": "search_kb"
+       }
+      ],
+      "toolResponses": [
+       {
+        "name": "search_kb",
+        "response": {
+         "found": true,
+         "documents": [
+          {
+           "doc_id": "invoice",
+           "text": "訂單送達後，系統會自動把電子發票寄到你的電子信箱。"
+          }
+         ]
+        }
+       }
+      ],
+      "intermediateResponses": []
+     },
+     "creationTimestamp": 0.0
+    }
+   ],
+   "creationTimestamp": 0.0,
+   "finalSessionState": {}
+  }
+ ],
+ "creation_timestamp": 0.0
+}

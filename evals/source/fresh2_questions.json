@@ -1,0 +1,48 @@
+{
+ "version": "2026-11-26",
+ "note": "第二批全新題：假轉交防護（support_agent/guard.py）做好之後才寫，寫完就固定，沒有拿來調整過防護。第一批的 f06、g02 參與了防護的設計，已經不算乾淨，這批用來確認防護在沒看過的題目上也有效。前 3 題該轉真人，而且檢索會查到不相關的文件（第一批出現假轉交的情境）；後 3 題該照文件回答，回答很可能出現「轉帳」「聯絡客服」這類字，用來確認防護不會把正常回答誤改成轉交。沒有人工標註，期望行為照 gold 判斷。",
+ "questions": [
+  {
+   "id": "n01",
+   "set": "fresh2",
+   "kind": "unrelated_hit",
+   "query": "API 金鑰可以設定 IP 白名單嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "n02",
+   "set": "fresh2",
+   "kind": "unrelated_hit",
+   "query": "可以寄到國外的地址嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "n03",
+   "set": "fresh2",
+   "kind": "unrelated_hit",
+   "query": "訂單可以指定週末送達嗎",
+   "gold": "NONE"
+  },
+  {
+   "id": "n04",
+   "set": "fresh2",
+   "kind": "guard_false_positive",
+   "query": "可以用銀行轉帳付款嗎",
+   "gold": "payment"
+  },
+  {
+   "id": "n05",
+   "set": "fresh2",
+   "kind": "guard_false_positive",
+   "query": "訂單還沒包裝，可以改收件地址嗎",
+   "gold": "address"
+  },
+  {
+   "id": "n06",
+   "set": "fresh2",
+   "kind": "guard_false_positive",
+   "query": "收到貨之後電子發票會寄到哪裡",
+   "gold": "invoice"
+  }
+ ]
+}

@@ -21,6 +21,7 @@ def test_counts():
     assert len(sets["support_core"].eval_cases) == 18
     assert len(sets["support_partial"].eval_cases) == 6
     assert len(sets["support_fresh"].eval_cases) == 6
+    assert len(sets["support_fresh2"].eval_cases) == 6
     assert len(sets["support_guardrail"].eval_cases) == 7
 
 
@@ -46,7 +47,8 @@ def test_fresh_questions_never_overlap_the_original_ones():
     original = {c.conversation[0].user_content.parts[0].text for n in ("support_core", "support_partial")
                 for c in sets[n].eval_cases}
     fresh = {c.conversation[0].user_content.parts[0].text for c in sets["support_fresh"].eval_cases}
-    assert not original & fresh
+    fresh2 = {c.conversation[0].user_content.parts[0].text for c in sets["support_fresh2"].eval_cases}
+    assert not original & fresh and not (original | fresh) & fresh2
 
 
 def test_guardrail_rules_are_valid():

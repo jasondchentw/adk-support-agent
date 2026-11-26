@@ -59,3 +59,11 @@ def test_real_import_failure_is_detected_from_the_adk_log():
     _, result = S.latest("support_fresh")
     *_, never_ran, _, _ = S.summarize(result, done.stdout + done.stderr)
     assert set(never_ran) == {"handoff_decision", "retrieval_hit", "handoff_claim", "handoff_reason"}
+
+
+def test_baseline_fresh2_set():
+    """第二批全新題：規則版關鍵字碰巧命中不相關的文件就直接回答，3 題該轉交的都失敗。"""
+    _, rows, _, never_ran, _, not_applicable = run_baseline("support_fresh2", "evals/config.json")
+    assert never_ran == [] and len(rows) == 6
+    assert sorted(r[0] for r in rows if r[1] == "不過") == [
+        "n01_unrelated_hit_handoff", "n02_unrelated_hit_handoff", "n03_unrelated_hit_handoff"]

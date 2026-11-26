@@ -83,6 +83,7 @@ Other eval sets (all keyless, any model):
 
 ```bash
 ./run_eval.sh fresh           # 6 new questions written after the last decision, never used for one
+./run_eval.sh fresh2          # 6 more, written after the handoff guard was built (it was not tuned on them)
 ./run_eval.sh guardrail       # 7 guardrail cases: out of scope, prompt injection, instruction leak, card number echo,
                               #   long input, multi-turn, "get me a human"; must / must-not rules per turn
 ./run_eval.sh partial-local   # the 6 partially answerable questions, without the LLM judge
@@ -266,7 +267,8 @@ Whether permissions are sufficient and Cloud Build succeeds can only be known on
 
 ## What's not done
 
-- A new fresh batch to verify the handoff guard — f06 and g02 shaped it, so they no longer count as clean.
+- Local-model runs of `fresh2` (written after the guard; 3 should hand off with unrelated documents retrieved, 3 should be
+  answered with words like 轉帳 / 聯絡客服 that test for false conversions), guard on and off.
 - A real Cloud Run deploy and a Gemini eval run (script ready; waiting on a GCP project).
 - Vertex AI embeddings for retrieval, compared with BM25 on the same eval set.
 - Handoff dashboards from Cloud Logging, and output checks on the agent side.
