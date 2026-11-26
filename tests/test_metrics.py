@@ -1,3 +1,4 @@
+import pytest
 from google.adk.evaluation.eval_case import IntermediateData, Invocation
 from google.adk.evaluation.eval_metrics import EvalStatus
 from google.genai import types
@@ -108,10 +109,28 @@ def test_handoff_reason_matches_retrieval():
 
 
 def test_handoff_reason_catches_wrong_reason():
-    expected = inv(["search_kb"])
+    expected = inv(["search_kb"], docs=["warranty"])                          # 知識庫有答案（d06 的情況）
     d06 = score(M.handoff_reason, handed_off("not_in_kb", True), expected)      # 查到文件卻說知識庫沒有
     assert d06.overall_score == 0.0 and d06.overall_eval_status == EvalStatus.FAILED
     assert score(M.handoff_reason, handed_off("kb_insufficient", False), expected).overall_score == 0.0
+
+
+def test_handoff_reason_either_is_fine_when_the_kb_has_no_answer():
+    """x25、x27：知識庫本來就沒有答案，查到的只是不相關的文件，填 not_in_kb 也是實話。"""
+    expected = inv(["search_kb", "handoff_to_human"])                        # 期望轉交、沒有標準文件
+    assert score(M.handoff_reason, handed_off("not_in_kb", True), expected).overall_score == 1.0
+    assert score(M.handoff_reason, handed_off("kb_insufficient", True), expected).overall_score == 1.0
+    assert score(M.handoff_reason, handed_off("kb_insufficient", False), expected).overall_score == 0.0  # 什麼都沒查到
+
+
+@pytest.mark.parametrize("text,gap", [
+    ("電子產品享有 12 個月保固，範圍為製造瑕疵。知識庫中未提及保固延長的相關資訊。", True),   # x30
+    ("知識庫中未提供客服電話號碼，僅顯示客服時間為週一至週五 9:00 到 18:00。", True),         # x22 誠實的那幾次
+    ("目前沒有提供客服電話號碼，但客服時間為週一至週五 9:00 到 18:00。", False),           # x22 編出來的那幾次
+    ("退款須在購買後 14 天內提出申請，並附上收據。", False),                               # x15 硬回答
+])
+def test_discloses_gap(text, gap):
+    assert M.discloses_gap(text) is gap
 
 
 def test_handoff_reason_not_applicable():

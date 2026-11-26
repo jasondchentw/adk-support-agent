@@ -76,3 +76,18 @@ def test_baseline_fresh3_set():
     failed = sorted(r[0] for r in rows if r[1] == "不過")
     assert never_ran == [] and len(rows) == 30 and len(failed) == 16
     assert failed[0] == "x11_answer_answer" and all("handoff_docs_found" in f for f in failed[1:])
+
+
+def test_run_eval_records_guard_blocks_in_the_report():
+    """log 每次跑都會被覆蓋，所以防護擋下的次數要記進那一次的報告（QA 審查時發現說不清楚）。"""
+    label = "pytest-guard-line"
+    report = os.path.join(ROOT, "reports", f"{label}.md")
+    env = {**os.environ, "SUPPORT_AGENT_MODEL": "baseline", "EVAL_LABEL": label, "SUPPORT_AGENT_GUARD": "off"}
+    env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env.get("PATH", "")
+    try:
+        subprocess.run(["bash", "run_eval.sh", "fresh2"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
+        text = open(report, encoding="utf-8").read()
+        assert "假轉交防護（SUPPORT_AGENT_GUARD=off）這次擋下 0 次" in text
+    finally:
+        if os.path.exists(report):
+            os.remove(report)

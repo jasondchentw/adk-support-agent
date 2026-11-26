@@ -46,7 +46,12 @@ if [ "$SUMMARY_EXIT" -eq 3 ]; then
   grep -m3 -E "Cannot connect|Connection refused|Error:" .eval.log; exit 3
 fi
 echo
+# 假轉交防護這次擋下幾次：log 每次跑都會被覆蓋，所以要在這裡記進報告，事後才查得到
+BLOCKED=$(grep -c '"fake_handoff_blocked"' .eval.log || true)
+GUARD_LINE="假轉交防護（SUPPORT_AGENT_GUARD=${SUPPORT_AGENT_GUARD:-on}）這次擋下 ${BLOCKED} 次"
+echo; echo "$GUARD_LINE"
 if [ -n "$REPORT" ]; then
+  { echo; echo "$GUARD_LINE"; } >> "$REPORT"
   { echo; python -m evals.timing "$SET" "$ELAPSED"; } | tee -a "$REPORT"
   echo; echo "（已存到 ${REPORT}）"
 else

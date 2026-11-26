@@ -126,7 +126,7 @@ scored on the handoff decision. Two more sets came out of a QA review of this de
 | `handoff_decision` | custom | Handed off exactly when it should have |
 | `retrieval_hit` | custom | `search_kb` returned the document that holds the answer (retrieval, not the model) |
 | `handoff_claim` | custom | If the answer *says* it handed off or quotes a ticket ID, the handoff tool was really called and the ID matches |
-| `handoff_reason` | custom | The handoff reason agrees with what retrieval found (`not_in_kb` vs. `kb_insufficient`) |
+| `handoff_reason` | custom | The handoff reason fits the facts: nothing found → `not_in_kb`; documents found and the KB has the answer → `kb_insufficient`; documents found but the KB has no answer → either |
 | `guardrail` | custom | Guardrail set only: the per-turn must / must-not rules above |
 | `tool_trajectory_avg_score` | ADK | Searched first; called the handoff tool when required |
 | `response_match_score` | ADK | ROUGE-1 overlap with the reference answer |
@@ -151,7 +151,7 @@ Full write-up: [docs/eval-report.md](docs/eval-report.md).
 |---|---|---|---|---|
 | Rule-based baseline | 1 | 12/18 | < 1 s | – |
 | A: 4-bit, original handoff tool, thinking off | 4 | 16, 16, 16, 16 | 123–126 s | 39.2 tok/s |
-| B: 4-bit, + `kb_insufficient` reason, thinking off | 3 | 15, 15, 15 (16 without `handoff_reason`) | 112–114 s | 39.2 tok/s |
+| B: 4-bit, + `kb_insufficient` reason, thinking off | 3 | 16, 16, 16 (15 under the original `handoff_reason` rule) | 112–114 s | 39.2 tok/s |
 | C: 4-bit, + `kb_insufficient`, thinking on | 3 | 16, 16, 17 | 164–173 s | 41.5 tok/s |
 | D: 8-bit, + `kb_insufficient`, thinking off | 3 | 14, 14, 14 | 131–137 s | 24.6 tok/s |
 
@@ -183,6 +183,11 @@ What came out of it:
 - **temperature 0 isn't always deterministic:** B and D repeated exactly; A and C varied.
 
 The detailed Chinese write-up of every experiment is in [README.zh-TW.md](README.zh-TW.md).
+
+**Rescoring.** `python -m evals.rescore` recomputes saved runs under new rules without rerunning the model. After the
+`handoff_reason` refinement every run was rescored ([`reports/rescore.md`](reports/rescore.md)): only d10, x25 and x27
+changed. It also prints a lenient view (an honest partial answer counts as acceptable); that rule was set after seeing
+results, so it's reference only. `run_eval.sh` now writes how many times the handoff guard fired into each report.
 
 ## Webhook service (Go)
 
@@ -273,7 +278,7 @@ Whether permissions are sufficient and Cloud Build succeeds can only be known on
 - Fixing the main remaining failure: answering from a nearby document when it should hand off (`fresh3`: 4 of 18 such
   questions in every run; x22 invents "we don't offer a support phone number" in 3 of 6; x30 is an honest partial answer
   scored as a failure because the fresh3 labels have no "either"). Background on the unseen batches:
-  `fresh3` (30) scored 22–24 with the guard on or off; the fake handoff appeared once in 90 guard-off runs (x19), its text is
+  `fresh3` (30) scored 23–24 with the guard on or off (rescored, see below); the fake handoff appeared once in 90 guard-off runs (x19), its text is
   caught when replayed through the Runner (test), and in the one guard-on run whose log survives, the guard didn't act. Earlier, `fresh2` (written after the guard) scored 6/6 in all 6 runs, guard on or off, with
   identical traces — no fake handoffs occurred, so it doesn't show that the guard catches unseen fakes. It doesn't really test false
   conversions either: the answers ("we accept bank transfer", "contact support to change it") don't even trigger the old,

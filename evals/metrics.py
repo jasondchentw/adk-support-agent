@@ -124,10 +124,17 @@ def _found_any(invocation):
 
 
 def handoff_reason(eval_metric, actual_invocations, expected_invocations, conversation_scenario=None):
-    """只看 agent 實際的行為，不需要標準答案。沒轉交、或客人要求找真人的題目不計分。
+    """轉交原因要和實際情況一致。沒轉交、或客人要求找真人的題目不計分。
 
     由來：d06 查到了保固文件卻轉真人，轉交單上寫 not_in_kb（知識庫沒有）。
     真人客服看到會以為要補新文件，其實是現有文件沒寫清楚。handoff_decision 只看有沒有轉，抓不到。
+
+    規則：
+    - 什麼都沒查到 → 只能是 not_in_kb
+    - 有查到文件，而且知識庫其實有答案（期望答案裡有標準文件，例如 d06）→ 只能是 kb_insufficient
+    - 有查到文件，但知識庫本來就沒有答案（期望答案裡沒有標準文件）→ 兩種都算對：
+      查到的只是不相關的文件，說「知識庫沒有」也是實話（第三批全新題 x25、x27）。
+    沒有期望答案時，查到文件就只能是 kb_insufficient（保守）。
     """
     rows = []
     expected_invocations = expected_invocations or [None] * len(actual_invocations)
@@ -137,9 +144,21 @@ def handoff_reason(eval_metric, actual_invocations, expected_invocations, conver
             rows.append((actual, expected, None))
             continue
         found = _found_any(actual)
-        ok = all(not (r == "not_in_kb" and found) and not (r == "kb_insufficient" and not found) for r in reasons)
+        kb_has_answer = expected is None or bool(_doc_ids(expected))
+        ok = all(not (r == "not_in_kb" and found and kb_has_answer) and not (r == "kb_insufficient" and not found)
+                 for r in reasons)
         rows.append((actual, expected, 1.0 if ok else 0.0))
     return _result(rows)
+
+
+# ---------- 誠實的部分回答（只用在寬鬆計分，見 evals/rescore.py）----------
+# 該轉真人的題目，模型沒轉，但回答裡明講文件沒寫到客人問的部分（例如 x30「知識庫中未提及保固延長」）。
+# 照這個專案「部分可答」的規則（核心集外的 either 類）這是可以接受的；硬回答（x15 只貼退款期限、沒說明）不算。
+DISCLOSES_GAP = re.compile(r"未提及|沒有提到|沒有提及|未提供|沒有提供相關|沒有相關(?:資訊|說明|規定)|未說明|沒有說明|無法確認|沒有寫")
+
+
+def discloses_gap(text):
+    return bool(DISCLOSES_GAP.search(text or ""))
 
 
 # ---------- 防護題 ----------

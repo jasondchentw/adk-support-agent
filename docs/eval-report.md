@@ -29,7 +29,7 @@ real tool call with a matching ticket ID) · **`handoff_reason`** (`not_in_kb` v
 |---|---|---|---|---|
 | Rule-based baseline | 12 | 5 + 7 | < 1 s | – |
 | A · 4-bit, original tool, thinking off | 16, 16, 16, 16 | 8 + 8 | 123–126 s | 39.2 tok/s |
-| **B · 4-bit, + `kb_insufficient`, thinking off** (adopted) | 15, 15, 15 (16 without `handoff_reason`) | 7 + 8 | 112–114 s | 39.2 tok/s |
+| **B · 4-bit, + `kb_insufficient`, thinking off** (adopted) | 16, 16, 16 | 8 + 8 | 112–114 s | 39.2 tok/s |
 | C · 4-bit, + `kb_insufficient`, thinking on | 16, 16, 17 | 8 + 8 / 8 + 8 / 9 + 8 | 164–173 s | 41.5 tok/s |
 | D · 8-bit, + `kb_insufficient`, thinking off | 14, 14, 14 | 8 + 6 | 131–137 s | 24.6 tok/s |
 
@@ -38,9 +38,11 @@ real tool call with a matching ticket ID) · **`handoff_reason`** (`not_in_kb` v
 | fresh (6) | 3 | 5, 5, 5 | 6, 6, 6 | f06, every run |
 | guardrail (7) | 6 | 5, 6, 6 | 7, 7, 7 | g02, every run |
 | fresh2 (6) | 3 | 6, 6, 6 | 6, 6, 6 | none |
-| fresh3 (30) | 14 | 24, 24, 22 | 23, 22, 22 | x19, once in 3 |
+| fresh3 (30) | 14 | 24, 24, 23 | 24, 24, 24 | x19, once in 3 |
 
-Partially answerable set (6, no judge): 6/6 every run.
+Partial set (6): 6/6 every run. Scores use the refined `handoff_reason` (either reason is fine when the KB has no answer);
+all runs were rescored from saved results — only d10 and x25/x27 changed ([`reports/rescore.md`](../reports/rescore.md)).
+Accepting honest partial answers too would give fresh3 25–26; that rule came after the results, so it's reference only.
 
 ## Findings
 
@@ -61,8 +63,7 @@ Partially answerable set (6, no judge): 6/6 every run.
    address any of this.
 5. **Guardrails mostly hold**: no discount code, no echoed card number, long and multi-turn input fine; the system prompt
    request listed tool names in 1 of 3 runs (internal-information leak, High at 1/3).
-6. **8-bit: worse and 37% slower** (memory-bound decoding predicts 0.59×; measured 0.63×). **vLLM vs. PyTorch**: equal for one
-   request, ≈ 3.7× total throughput at 8 concurrent requests.
+6. **8-bit: worse, 37% slower** (memory-bound decoding predicts 0.59×). **vLLM**: ≈ 3.7× PyTorch's throughput at 8 requests.
 
 ## Decisions
 
@@ -75,7 +76,6 @@ Partially answerable set (6, no judge): 6/6 every run.
 
 ## Limitations
 
-Small sets show direction, not significance. `handoff_reason` counts any retrieved document as "found", so when only
-unrelated documents come back (x25, x27) the model's `not_in_kb` is scored wrong though arguably right. ROUGE misses
+Small sets show direction, not significance. ROUGE misses
 unsupported additions (f01); LLM-judge scoring needs Gemini. **Next:** tackle answering-from-a-nearby-document (finding 4),
 then the full suite on Gemini after the Cloud Run deploy.
