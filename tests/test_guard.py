@@ -155,3 +155,27 @@ def test_partial_stream_chunks_are_not_converted():
 def test_thinking_text_is_ignored():
     thought = types.Part(text="考慮要不要說已轉交", thought=True)
     assert guard.fake_handoff({"handed_off": False}, [thought, types.Part.from_text(text="每分鐘 60 次。")]) is False
+
+
+def test_block_is_logged_with_a_question_hash_not_the_text(caplog):
+    """log 要查得出擋了哪一題，但不能有客人原文。"""
+    import json as _json
+    caplog.set_level("WARNING", logger="support_agent")
+    run("你們有提供禮品包裝嗎")
+    events = [_json.loads(r.getMessage()) for r in caplog.records if "fake_handoff_blocked" in r.getMessage()]
+    assert len(events) == 1 and events[0]["question_sha"] == guard.question_sha("你們有提供禮品包裝嗎")
+    assert events[0]["invocation_id"] and "禮品包裝" not in caplog.text
+
+
+def test_guard_events_maps_hashes_back_to_question_ids():
+    from evals import guard_events as G
+    result = {"eval_case_results": [
+        {"eval_id": "f06_negative_handoff", "eval_metric_result_per_invocation": [
+            {"actual_invocation": {"user_content": {"parts": [{"text": "你們有提供禮品包裝嗎"}]}}}]},
+        {"eval_id": "f01_synonym_answer", "eval_metric_result_per_invocation": [
+            {"actual_invocation": {"user_content": {"parts": [{"text": "收據弄丟了"}]}}}]}]}
+    log = ('2026 WARNING support_agent {"event": "fake_handoff_blocked", "reason": "kb_insufficient", '
+           f'"invocation_id": "e-1", "question_sha": "{guard.question_sha("你們有提供禮品包裝嗎")}"}}\n')
+    events = G.blocked_events(log)
+    assert G.describe(events, G.case_questions(result)) == "1 次：f06"
+    assert G.describe([], {}) == "0 次"

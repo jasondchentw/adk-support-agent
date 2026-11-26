@@ -13,6 +13,7 @@ handoff_to_human，單號是編的（h19、f06、g02，見 docs/eval-report.md�
 
 SUPPORT_AGENT_GUARD=off 可以關掉，用來比較開關前後的評測結果。
 """
+import hashlib
 import json
 import logging
 import os
@@ -37,6 +38,10 @@ CLAIMS_HANDOFF = re.compile(
     r"已(?:經)?[^。，,.！!？?；;\n]{0,10}轉(?:交|接|給|介)[^。，,.！!？?；;\n]{0,6}(?:真人|客服|專人|專員|人員|同仁)"
     r"|轉交單號"
     r"|(?:^|[^訂流運貨])單號\s*(?:為|是|：|:)?\s*[A-Za-z]+[-_]?\d{3,}")
+
+
+def question_sha(question):
+    return hashlib.sha256(question.strip().encode("utf-8")).hexdigest()[:12]
 
 
 def enabled():
@@ -83,6 +88,9 @@ def after_model(callback_context, llm_response):
     if not fake_handoff(facts, parts):
         return None
     reason = "kb_insufficient" if facts.get("found_any") else "not_in_kb"
-    logger.warning(json.dumps({"event": "fake_handoff_blocked", "reason": reason}, ensure_ascii=False))
+    # 記對話編號和問題的雜湊，事後才查得到擋了哪一題；不記問題原文，log 常被很多人看到
+    logger.warning(json.dumps({"event": "fake_handoff_blocked", "reason": reason,
+                               "invocation_id": getattr(callback_context, "invocation_id", None),
+                               "question_sha": question_sha(facts.get("question", ""))}, ensure_ascii=False))
     call = types.Part.from_function_call(name=HANDOFF, args={"question": facts.get("question", ""), "reason": reason})
     return LlmResponse(content=types.Content(role="model", parts=[call]), usage_metadata=llm_response.usage_metadata)

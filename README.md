@@ -187,7 +187,8 @@ The detailed Chinese write-up of every experiment is in [README.zh-TW.md](README
 **Rescoring.** `python -m evals.rescore` recomputes saved runs under new rules without rerunning the model. After the
 `handoff_reason` refinement every run was rescored ([`reports/rescore.md`](reports/rescore.md)): only d10, x25 and x27
 changed. It also prints a lenient view (an honest partial answer counts as acceptable); that rule was set after seeing
-results, so it's reference only. `run_eval.sh` now writes how many times the handoff guard fired into each report.
+results, so it's reference only. `run_eval.sh` now writes how many times the handoff guard fired, and on which questions, into each report (the guard logs
+the invocation ID and a hash of the question, never the text; `evals/guard_events.py` maps the hash back).
 
 ## Webhook service (Go)
 

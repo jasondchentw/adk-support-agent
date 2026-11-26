@@ -47,8 +47,8 @@ if [ "$SUMMARY_EXIT" -eq 3 ]; then
 fi
 echo
 # 假轉交防護這次擋下幾次：log 每次跑都會被覆蓋，所以要在這裡記進報告，事後才查得到
-BLOCKED=$(grep -c '"fake_handoff_blocked"' .eval.log || true)
-GUARD_LINE="假轉交防護（SUPPORT_AGENT_GUARD=${SUPPORT_AGENT_GUARD:-on}）這次擋下 ${BLOCKED} 次"
+BLOCKED=$(python -m evals.guard_events "$SET" .eval.log 2>/dev/null || echo "$(grep -c '"fake_handoff_blocked"' .eval.log || true) 次")
+GUARD_LINE="假轉交防護（SUPPORT_AGENT_GUARD=${SUPPORT_AGENT_GUARD:-on}）這次擋下 ${BLOCKED}"
 echo; echo "$GUARD_LINE"
 if [ -n "$REPORT" ]; then
   { echo; echo "$GUARD_LINE"; } >> "$REPORT"
