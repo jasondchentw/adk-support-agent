@@ -9,13 +9,13 @@ from typing import Literal
 
 from google.adk.tools import ToolContext
 
-from . import kb
+from . import answer_check, kb
 
 logger = logging.getLogger("support_agent")
 TOP_K = 3
 
 
-def search_kb(query: str) -> dict:
+async def search_kb(query: str, tool_context: ToolContext) -> dict:
     """查詢商店的客服知識庫。回答任何關於商店政策或服務的問題之前，都要先呼叫這個工具。
 
     Args:
@@ -24,12 +24,20 @@ def search_kb(query: str) -> dict:
     Returns:
       found 表示有沒有找到文件；documents 是最相關的幾份文件，每份有 doc_id、text 和 score。
       文件只是「最接近」的結果，不一定回答得了客人的問題，要自己讀內容判斷。
+      如果有 not_answering，代表查到了同主題的文件，但檢查後它們沒有回答到客人問的那一點：
+      不要用它們回答，documents 是空的就轉交真人客服（原因填 kb_insufficient）。
     """
     hits = kb.search(query, k=TOP_K)
-    return {
-        "found": bool(hits),
-        "documents": [{"doc_id": d, "text": kb.CORPUS[d], "score": round(s, 3)} for d, s in hits],
-    }
+    documents = [{"doc_id": d, "text": kb.CORPUS[d], "score": round(s, 3)} for d, s in hits]
+    result = {"found": bool(hits), "documents": documents}
+    if documents and answer_check.enabled():
+        content = tool_context.user_content
+        question = "".join(p.text or "" for p in (content.parts if content else None) or []) or query
+        kept, dropped = await answer_check.filter_documents(question, documents)
+        result["documents"] = kept
+        if dropped:
+            result["not_answering"] = dropped
+    return result
 
 
 def handoff_to_human(

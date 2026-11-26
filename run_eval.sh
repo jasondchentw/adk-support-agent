@@ -50,6 +50,15 @@ echo
 BLOCKED=$(python -m evals.guard_events "$SET" .eval.log 2>/dev/null || echo "$(grep -c '"fake_handoff_blocked"' .eval.log || true) 次")
 GUARD_LINE="假轉交防護（SUPPORT_AGENT_GUARD=${SUPPORT_AGENT_GUARD:-on}）這次擋下 ${BLOCKED}"
 echo; echo "$GUARD_LINE"
+# 文件檢查（SUPPORT_AGENT_VERIFY=on）：判斷了幾次、幾次濾掉文件、幾次判斷不出來
+CHECKS=$(grep -c '"event": "answer_check"' .eval.log || true)
+if [ "$CHECKS" -gt 0 ]; then
+  DROPS=$(grep '"event": "answer_check"' .eval.log | grep -vc '"dropped": \[\]' || true)
+  UNCLEAR=$(grep '"event": "answer_check"' .eval.log | grep -vc '"unclear": \[\]' || true)
+  GUARD_LINE="$GUARD_LINE
+文件檢查（SUPPORT_AGENT_VERIFY=on）：查詢 ${CHECKS} 次，其中 ${DROPS} 次濾掉文件、${UNCLEAR} 次有判斷不出來的文件"
+  echo "文件檢查：查詢 ${CHECKS} 次，其中 ${DROPS} 次濾掉文件、${UNCLEAR} 次有判斷不出來的文件"
+fi
 if [ -n "$REPORT" ]; then
   { echo; echo "$GUARD_LINE"; } >> "$REPORT"
   { echo; python -m evals.timing "$SET" "$ELAPSED"; } | tee -a "$REPORT"

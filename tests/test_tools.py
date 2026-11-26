@@ -1,13 +1,23 @@
-from support_agent import tools
+import asyncio
+
+import pytest
+from google.genai import types
+
+from support_agent import answer_check, tools
 
 
 class FakeContext:
-    def __init__(self):
+    def __init__(self, question=""):
         self.state = {}
+        self.user_content = types.Content(role="user", parts=[types.Part(text=question)])
+
+
+def search(query, question=""):
+    return asyncio.run(tools.search_kb(query, FakeContext(question)))
 
 
 def test_search_kb_returns_documents():
-    out = tools.search_kb("取消訂單")
+    out = search("取消訂單")
     assert out["found"] is True
     assert out["documents"][0]["doc_id"] == "cancel"
     assert set(out["documents"][0]) == {"doc_id", "text", "score"}
@@ -15,7 +25,7 @@ def test_search_kb_returns_documents():
 
 
 def test_search_kb_miss():
-    assert tools.search_kb("有寄送到日本嗎") == {"found": False, "documents": []}
+    assert search("有寄送到日本嗎") == {"found": False, "documents": []}
 
 
 def test_handoff_records_ticket_and_returns_hours():
@@ -27,3 +37,63 @@ def test_handoff_records_ticket_and_returns_hours():
     assert "9:00" in first["support_hours"]
     assert [t["reason"] for t in ctx.state["handoffs"]] == ["not_in_kb", "customer_request", "kb_insufficient"]
     assert ctx.state["handoffs"][0]["question"] == "有寄送到日本嗎"
+
+
+# ---------- 文件有沒有回答到問題的檢查（SUPPORT_AGENT_VERIFY=on）----------
+@pytest.fixture
+def verify_on(monkeypatch):
+    monkeypatch.setenv("SUPPORT_AGENT_VERIFY", "on")
+    monkeypatch.setenv("SUPPORT_AGENT_MODEL", "hosted_vllm/test-model")
+    asked = []
+
+    def install(verdicts):
+        async def fake_ask(prompt):
+            asked.append(prompt)
+            doc = next(d for d in verdicts if d in prompt)
+            v = verdicts[doc]
+            if isinstance(v, Exception):
+                raise v
+            return v
+        monkeypatch.setattr(answer_check, "_ask", fake_ask)
+        return asked
+    return install
+
+
+def test_off_by_default_returns_documents_unchanged(monkeypatch):
+    monkeypatch.delenv("SUPPORT_AGENT_VERIFY", raising=False)
+    monkeypatch.setenv("SUPPORT_AGENT_MODEL", "hosted_vllm/test-model")
+    out = search("退款 信用卡", "退款會退到原本的信用卡嗎")
+    assert out["documents"] and "not_answering" not in out
+
+
+def test_documents_that_do_not_answer_are_dropped(verify_on):
+    asked = verify_on({"退款須在購買後": "沒有"})
+    out = search("退款 信用卡", "退款會退到原本的信用卡嗎")
+    assert out == {"found": True, "documents": [], "not_answering": ["refund"]}
+    assert "退款會退到原本的信用卡嗎" in asked[0]          # 用客人的原始問題判斷，不是改寫過的查詢
+
+
+def test_documents_that_answer_are_kept(verify_on):
+    verify_on({"退款須在購買後": "有。"})
+    out = search("退款 期限", "退款申請有期限嗎")
+    assert [d["doc_id"] for d in out["documents"]] == ["refund"] and "not_answering" not in out
+
+
+def test_check_failure_keeps_the_document(verify_on):
+    """檢查本身失敗（連線錯誤、回答看不懂）就退回原本的行為。"""
+    verify_on({"退款須在購買後": ConnectionError("down")})
+    assert [d["doc_id"] for d in search("退款", "退款會退到原本的信用卡嗎")["documents"]] == ["refund"]
+    verify_on({"退款須在購買後": "這要看情況"})
+    assert [d["doc_id"] for d in search("退款", "退款會退到原本的信用卡嗎")["documents"]] == ["refund"]
+
+
+def test_only_local_models_are_checked(monkeypatch):
+    monkeypatch.setenv("SUPPORT_AGENT_VERIFY", "on")
+    monkeypatch.setenv("SUPPORT_AGENT_MODEL", "gemini-3.5-flash")
+    assert answer_check.enabled() is False
+
+
+@pytest.mark.parametrize("text,verdict", [("有", True), ("有。", True), ("是", True), ("沒有", False),
+                                          ("「沒有」", False), ("否", False), ("不確定", None), ("", None)])
+def test_parse(text, verdict):
+    assert answer_check.parse(text) is verdict

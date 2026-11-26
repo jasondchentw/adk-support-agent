@@ -20,6 +20,7 @@
 |---|---|
 | `support_agent/agent.py` | agent 本體：模型、指示、兩個工具 |
 | `support_agent/tools.py` | `search_kb`（查知識庫）、`handoff_to_human`（轉真人，寫進對話狀態並記一行 JSON log） |
+| `support_agent/answer_check.py` | 要設 `SUPPORT_AGENT_VERIFY=on` 才啟用：查完知識庫後，每份文件另外問一次模型「有沒有明確回答到客人問的那一點」，只把有回答的交給 agent |
 | `support_agent/guard.py` | 假轉交防護：回覆宣稱已轉交、但這一回合沒有呼叫轉交工具，就改成真的呼叫 `handoff_to_human` |
 | `support_agent/kb.py` | BM25 檢索，中文每兩字切一段。純 Python，沒有額外套件 |
 | `support_agent/baseline_llm.py` | 規則版「模型」：不呼叫 LLM，當對照組，也讓 CI 不用金鑰 |
