@@ -267,8 +267,9 @@ Whether permissions are sufficient and Cloud Build succeeds can only be known on
 
 ## What's not done
 
-- Local-model runs of `fresh2` (written after the guard; 3 should hand off with unrelated documents retrieved, 3 should be
-  answered with words like 轉帳 / 聯絡客服 that test for false conversions), guard on and off.
+- A larger batch of unseen questions: `fresh2` (written after the guard) scored 6/6 in all 6 runs, guard on or off, with
+  identical traces — no fake handoffs occurred, so it shows the guard causes no false conversions but not that it catches
+  unseen fakes.
 - A real Cloud Run deploy and a Gemini eval run (script ready; waiting on a GCP project).
 - Vertex AI embeddings for retrieval, compared with BM25 on the same eval set.
 - Handoff dashboards from Cloud Logging, and output checks on the agent side.
