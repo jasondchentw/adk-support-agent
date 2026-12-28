@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git -* push *)",
+      "Bash(git -* push)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh release *)",
+      "Bash(gcloud *)",
+      "Bash(deploy/cloudrun.sh*)",
+      "Bash(./deploy/cloudrun.sh*)",
+      "Bash(bash deploy/cloudrun.sh*)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Edit(.env)",
+      "Edit(reports/**)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/check_before_stop.py"],
+            "timeout": 420,
+            "statusMessage": "Running the offline checks (pytest, and the Go checks if webhook/ changed)"
+          }
+        ]
+      }
+    ]
+  }
+}
