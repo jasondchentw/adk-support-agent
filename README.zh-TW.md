@@ -37,7 +37,7 @@
 | `webhook/` | Go 寫的 webhook 服務：接 CRM / LINE 這類系統送來的工單，驗簽章後轉給 agent，回傳答案和是否轉真人 |
 | `deploy/webhook_smoke.py` | 對 webhook 送四個簽好名的請求，從 webhook 一路驗到 agent |
 | `deploy/cloudrun.sh` | 一行指令把 agent 和 webhook 部署到 Cloud Run，最後跑兩個冒煙測試 |
-| `tests/` | 80 個測試，全部離線（含部署腳本的檢查） |
+| `tests/` | 147 個測試，全部離線（含部署腳本的檢查） |
 
 ## 安裝與執行
 

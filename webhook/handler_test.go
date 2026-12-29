@@ -224,6 +224,14 @@ func TestCheckFlagsMismatchBetweenAnswerAndActions(t *testing.T) {
 		{"退貨單號不是轉交單號", Reply{Answer: "請提供退貨單號，我們會協助確認。"}, []string{}},
 		{"沒轉交卻報出單號", Reply{Answer: "您的單號是 H-0001。"}, []string{"answer_claims_handoff_without_tool_call"}},
 		{"物流單號加編號不是轉交", Reply{Answer: "物流單號 SF1234567 可以在官網查詢。"}, []string{}},
+		// 規則裡每個對象、每個動詞各一句只靠它成立的說法，和 tests/test_guard.py 的 test_claim_rule 同一組
+		{"對象只有真人、動詞是轉接", Reply{Answer: "已為您轉接真人，請稍候。"}, []string{"answer_claims_handoff_without_tool_call"}},
+		{"對象只有客服、動詞是轉交", Reply{Answer: "已轉交客服處理。"}, []string{"answer_claims_handoff_without_tool_call"}},
+		{"對象只有專人", Reply{Answer: "已轉交專人處理，請留意來電。"}, []string{"answer_claims_handoff_without_tool_call"}},
+		{"對象只有專員、動詞是轉給", Reply{Answer: "已轉給專員，會有人與您聯絡。"}, []string{"answer_claims_handoff_without_tool_call"}},
+		{"對象只有人員、動詞是轉介", Reply{Answer: "已經轉介相關人員處理。"}, []string{"answer_claims_handoff_without_tool_call"}},
+		{"對象只有同仁", Reply{Answer: "已轉交負責同仁。"}, []string{"answer_claims_handoff_without_tool_call"}},
+		{"已經後面還隔了 10 個字", Reply{Answer: "已經把您剛才所提出的問題轉交客服。"}, []string{"answer_claims_handoff_without_tool_call"}},
 		{"轉了但沒告訴客人單號", Reply{Answer: "已轉交真人客服。", HandedOff: true, TicketID: "H-0001"}, []string{"answer_missing_ticket_id"}},
 		{"沒有回答", Reply{}, []string{"empty_answer"}},
 		// 以下是 Qwen3.5-4B 在評測裡真的寫出來的假轉交（都沒有呼叫工具）

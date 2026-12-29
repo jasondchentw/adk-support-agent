@@ -3,6 +3,8 @@
 劇本裡的假轉交文字是 Qwen3.5-4B 在評測裡真的寫出來的（f06）。
 """
 import asyncio
+import re
+from pathlib import Path
 
 import pytest
 from google.adk.agents import Agent
@@ -136,10 +138,26 @@ def test_each_turn_is_checked_on_its_own():
     ("您的單號是 H-0001。", True),                          # 沒轉交卻報出單號
     ("物流單號 SF1234567 可以在官網查詢。", False),
     ("退貨單號是 RT-20391，請保留。", False),
+    # 規則裡的每個對象（真人、客服、專人、專員、人員、同仁）和每個動詞（轉交、轉接、轉給、轉介）
+    # 各有一句只靠它成立的說法。少了這幾句，從規則裡拿掉其中一個字，測試不會發現。
+    ("已為您轉接真人，請稍候。", True),
+    ("已轉交客服處理。", True),
+    ("已轉給專員，會有人與您聯絡。", True),
+    ("已經轉介相關人員處理。", True),
+    ("已轉交負責同仁。", True),
+    ("已經把您剛才所提出的問題轉交客服。", True),              # 「已經」後面還隔了 10 個字
 ])
 def test_claim_rule(text, claims):
     facts = {"handed_off": False}
     assert guard.fake_handoff(facts, [types.Part.from_text(text=text)]) is claims
+
+
+def test_webhook_uses_the_same_rule():
+    """同一條規則寫在兩個地方（這裡和 Go webhook），只改一邊就會在這裡失敗。評測的 handoff_claim 直接匯入這一條。"""
+    source = (Path(__file__).parent.parent / "webhook" / "handler.go").read_text(encoding="utf-8")
+    found = re.search(r"var claimsHandoff = regexp\.MustCompile\(`([^`]*)`\)", source)
+    assert found, "webhook/handler.go 裡找不到 claimsHandoff 的規則"
+    assert found.group(1) == guard.CLAIMS_HANDOFF.pattern
 
 
 def test_partial_stream_chunks_are_not_converted():
