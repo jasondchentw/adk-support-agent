@@ -52,3 +52,6 @@ SUPPORT_AGENT_MODEL=baseline ./run_eval.sh             # keyless; 12/18 and exit
 - A new dependency. The webhook uses the standard library only; the agent image holds ADK and LiteLLM only.
 - Any change to who can call the agent or the webhook, to the service accounts, or to where a secret is kept.
 - Changing a default: the model, the instruction version, the guard, or the answer check.
+- Anything on the machine outside this repo: starting, stopping or changing a VM, touching a container you did not
+  start, any `sudo` command, or a system setting such as a `sysctl`. Say what you would run, why the check needs it,
+  and what you will put back afterwards. Without an answer, do the check another way and say what was not checked.

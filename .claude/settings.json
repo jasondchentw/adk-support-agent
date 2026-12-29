@@ -10,7 +10,10 @@
       "Bash(gcloud *)",
       "Bash(deploy/cloudrun.sh*)",
       "Bash(./deploy/cloudrun.sh*)",
-      "Bash(bash deploy/cloudrun.sh*)"
+      "Bash(bash deploy/cloudrun.sh*)",
+      "Bash(limactl *)",
+      "Bash(sudo *)",
+      "Bash(sysctl -w *)"
     ],
     "deny": [
       "Read(.env)",
