@@ -24,7 +24,8 @@ The webhook, when the change touches `webhook/` or what the agent returns:
 
 ```bash
 export WEBHOOK_SECRET=local-only-secret-0123456789        # any 16+ characters; this value is not a real secret
-(cd webhook && go build -o "$A/webhook" .) && AGENT_URL=http://localhost:8080 "$A/webhook" > "$A/webhook.log" 2>&1 &
+(cd webhook && go build -o "$A/webhook" .)               # build first, on its own line: `build && run &` would make $! a subshell
+AGENT_URL=http://localhost:8080 "$A/webhook" > "$A/webhook.log" 2>&1 &
 WEBHOOK_PID=$!
 for i in $(seq 1 20); do curl -sf localhost:8081/healthz && break; sleep 0.5; done
 python3 deploy/webhook_smoke.py --url http://localhost:8081                               # 4 PASS, exit 0
