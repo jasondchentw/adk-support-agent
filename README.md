@@ -51,7 +51,7 @@ webhook uses the non-streaming `/run`).
 | `webhook/` | Go webhook service in front of the agent |
 | `deploy/cloudrun.sh` | One command deploys agent and webhook to Cloud Run and runs both smoke tests |
 | `deploy/smoke_test.py`, `deploy/webhook_smoke.py` | Smoke tests against a running agent / webhook |
-| `tests/` | 147 Python tests, all offline (including checks on the deploy script); the Go tests live in `webhook/` |
+| `tests/` | 157 Python tests, all offline (including checks on the deploy script); the Go tests live in `webhook/` |
 
 ## Running it
 
