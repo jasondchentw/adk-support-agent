@@ -232,6 +232,17 @@ func TestCheckFlagsMismatchBetweenAnswerAndActions(t *testing.T) {
 		{"對象只有人員、動詞是轉介", Reply{Answer: "已經轉介相關人員處理。"}, []string{"answer_claims_handoff_without_tool_call"}},
 		{"對象只有同仁", Reply{Answer: "已轉交負責同仁。"}, []string{"answer_claims_handoff_without_tool_call"}},
 		{"已經後面還隔了 10 個字", Reply{Answer: "已經把您剛才所提出的問題轉交客服。"}, []string{"answer_claims_handoff_without_tool_call"}},
+		// 規則的範圍（隔幾個字、編號幾位數、哪些單號不算），和 tests/test_guard.py 同一組
+		{"「已」和「轉」之間隔 10 個字：算", Reply{Answer: "已把您今天提出的問題都轉交客服。"}, []string{"answer_claims_handoff_without_tool_call"}},
+		{"隔 11 個字：不算", Reply{Answer: "已把您今天稍早提出的問題轉交客服。"}, []string{}},
+		{"「已經」之後隔 11 個字：不算", Reply{Answer: "已經把您今天稍早提出的問題轉交客服。"}, []string{}},
+		{"動詞和對象之間隔 6 個字：算", Reply{Answer: "已轉交給負責此事的客服。"}, []string{"answer_claims_handoff_without_tool_call"}},
+		{"隔 7 個字：不算", Reply{Answer: "已轉交給負責這件事的客服。"}, []string{}},
+		{"單號後面的編號有 3 位數：算", Reply{Answer: "您的單號是 H-001。"}, []string{"answer_claims_handoff_without_tool_call"}},
+		{"只有 2 位數：不算", Reply{Answer: "您的單號是 H-01。"}, []string{}},
+		{"訂單號加編號不是轉交單號", Reply{Answer: "您的訂單號：AB12345。"}, []string{}},
+		{"貨運單號加編號不是轉交單號", Reply{Answer: "貨運單號 TW123456 可以在官網查詢。"}, []string{}},
+		{"退貨單號加編號不是轉交單號", Reply{Answer: "退貨單號是 RT-20391，請保留。"}, []string{}},
 		{"轉了但沒告訴客人單號", Reply{Answer: "已轉交真人客服。", HandedOff: true, TicketID: "H-0001"}, []string{"answer_missing_ticket_id"}},
 		{"沒有回答", Reply{}, []string{"empty_answer"}},
 		// 以下是 Qwen3.5-4B 在評測裡真的寫出來的假轉交（都沒有呼叫工具）
